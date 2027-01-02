@@ -13,7 +13,8 @@ import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
  *
  * Since 19.0.0-next.4 (objectstack#39076) the print door needs read access to
  * the record and nothing else, so no print action gates on the reader: the
- * button is drawn wherever the record is, and the door judges the reader.
+ * door judges the reader. Print Quote's button is hidden while an approval
+ * holds the quote (hotcrm#3209), which reads the quote, not the reader.
  * Print Contract is two actions since hotcrm#3198, split by status only so the
  * header can pin the contract's next step: exactly one of them is offered on
  * every status, and neither predicate reads the reader.
@@ -62,8 +63,10 @@ const print = async (who: Person, action: typeof PrintQuoteAction, recordId: str
 };
 
 describe('print_quote and both print_contract actions: read access is the whole permission (#2943)', () => {
-  it('print_quote carries no visible gate of its own', () => {
-    expect(PrintQuoteAction.visible).toBeUndefined();
+  // hotcrm#3209: print_quote's button is hidden while an approval holds the
+  // quote (`test/quote-print-approval.test.ts`); it still reads no reader.
+  it('print_quote reads the quote, never the reader', () => {
+    expect(String((PrintQuoteAction.visible as { source?: string }).source)).not.toMatch(/current_user|permissions/);
   });
 
   it('print_contract and print_contract_in_menu read the status, never the reader, and one of them is on every status', () => {

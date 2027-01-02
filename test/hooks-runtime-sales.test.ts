@@ -559,6 +559,7 @@ const acceptQuote = async (stage = 'proposal') => {
   const [opp] = await verify.seed('crm_opportunity', [{
     name: `Accepted Deal ${k}`, amount: 25_000, stage, close_date: '2030-06-30', crm_account: acct, primary_contact: contact,
     owner_id: rep.id, ...(stage === 'closed_lost' ? { loss_reason: 'competitor' } : {}),
+    ...(stage === 'closed_won' ? { win_reason: 'better_price' } : {}),
     // The quote below is priced at 120,000, over the large-deal line, so its
     // acceptance needs the deal approved for that figure (ruling D on
     // hotcrm#2958, with #2944's Approved Amount); these cases are about what
@@ -662,9 +663,12 @@ describe('quote_on_accepted', () => {
     expect(Number(after.amount)).toBe(120_000);
   });
 
-  it('never reopens an already-closed opportunity', async () => {
-    const { opp, oppUpdates } = await acceptQuote('closed_lost');
-    expect((await stored('crm_opportunity', opp.id)).stage).toBe('closed_lost');
+  // A Closed Lost deal refuses the acceptance itself since hotcrm#3256
+  // (`quote_one_accepted`, `test/quote-one-accepted.test.ts`); a deal won by
+  // hand still takes its first acceptance, and is left as it is.
+  it('never rewrites an already-closed opportunity', async () => {
+    const { opp, oppUpdates } = await acceptQuote('closed_won');
+    expect((await stored('crm_opportunity', opp.id)).stage).toBe('closed_won');
     expect(oppUpdates.filter((w) => 'stage' in (w.args[1] as Rec)), 'the hook wrote a stage on a closed deal').toHaveLength(0);
   });
 

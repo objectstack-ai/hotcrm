@@ -108,6 +108,21 @@ describe('a sales rep of South on the customer East shares for reading', () => {
     expect([await reach(eastRep, south), await reach(eastRep, east, 'RE')]).toEqual([['----', '----', '----'], ['RE', 'RE', 'RE']]);
   });
 
+  it('accepts no second quote on a deal East already won, and is told nothing of East\'s', async () => {
+    const deal = await one('crm_opportunity', { name: 'Shared deal', crm_account: customer, stage: 'closed_won', win_reason: 'better_price', amount: 500, close_date: '2030-01-01', owner_id: eastRep.id });
+    expect((await share('crm_opportunity', deal, eastRep, southRep, 'read')).status).toBe(201);
+    await vi.waitFor(async () => expect(await letters(southRep, 'crm_opportunity', deal, 'R')).toBe('R'), { timeout: 10_000, interval: 100 });
+    const first = await document('crm_quote', customer, eastRep, { name: 'Secret of East', crm_opportunity: deal });
+    await force('crm_quote', first, { status: 'accepted' });
+    const second = await document('crm_quote', customer, southRep, { crm_opportunity: deal, subtotal: 100, signed_copy: await committedFile(verify, southRep.id) });
+    await force('crm_quote', second, { status: 'presented', discount_approval_status: 'approved', approved_subtotal: 100, approved_discount: 50 });
+    const answer = await send(southRep, 'PATCH', `/data/crm_quote/${second}`, { status: 'accepted' });
+    expect([answer.status, answer.body.code], JSON.stringify(answer.body)).toEqual([400, 'VALIDATION_FAILED']);
+    expect(answer.body.error).toContain('another quote of the same opportunity is already Accepted');
+    for (const hidden of ['Secret of East', first, String((await row('crm_quote', first))?.quote_number), eastRep.id]) expect(JSON.stringify(answer.body)).not.toContain(hidden);
+    expect((await row('crm_quote', second))?.status).toBe('presented');
+  }, 60_000);
+
   it('a list and a search show their own alone', async () => {
     for (const object of DOCUMENTS) {
       const { body } = await send(southRep, 'GET', `/data/${object}?top=500`);

@@ -67,6 +67,11 @@ import type { HookApi, HookTextContext } from '../../sales/objects/_hook-api';
  * The quote was locked while it waited, so that is the quote as submitted, and
  * a request opened before this card is stamped the same way when it is decided.
  *
+ * And, for any writer, on every write that can change it (hotcrm#3209):
+ * **Print Status**, whether Print Quote is offered, from the same `uncovered`
+ * and the opportunity's Large Deal Approval (the block above
+ * `stampPrintStatus`).
+ *
  * ## Boundaries
  *
  * A write with no person on it (the seed, a system import, a flow) is not
@@ -88,7 +93,7 @@ const quoteApprovalStatus: Hook = {
   object: 'crm_quote',
   events: ['beforeInsert', 'beforeUpdate'],
   priority: 220,
-  description: 'Decide whether a quote needs approval (discount against the list price, subtotal over the opportunity\'s approved amount); stamp what the approval reads; refuse presenting, accepting or repricing it beyond what was approved.',
+  description: 'Decide whether a quote needs approval (discount against the list price, subtotal over the opportunity\'s approved amount); stamp what the approval reads; refuse presenting, accepting or repricing it beyond what was approved; write whether it can be printed.',
   refusals: {
     RECORD_LOCKED: {
       message: 'This quote must be approved before it can be presented to the customer.',
@@ -158,6 +163,7 @@ const quoteApprovalStatus: Hook = {
     if (!api) return;
     const now = (k: string): unknown => (k in input ? input[k] : prev[k]);
     const quoteId = typeof prev.id === 'string' && prev.id !== '' ? prev.id : '';
+    const person = !!ctx.user?.id && !ctx.session?.isSystem;
 
     // The deepest effective discount of the quote's lines against their list
     // price, the final unit price taking the line's Discount % and the
@@ -178,6 +184,92 @@ const quoteApprovalStatus: Hook = {
       return deepest;
     }
 
+    // The quote's opportunity, read once per write as the caller; `null` when
+    // the quote has none, or the caller cannot read it, or the read fails.
+    const dealId = [input.crm_opportunity, prev.crm_opportunity].find((v) => typeof v === 'string' && v !== '');
+    let dealRead: Promise<Record<string, unknown> | null> | undefined;
+    function readDeal(): Promise<Record<string, unknown> | null> {
+      if (dealRead === undefined) {
+        dealRead = dealId
+          ? api!.object('crm_opportunity').findOne({
+            where: { id: String(dealId) }, fields: ['stage', 'amount', 'approval_status', 'approved_amount'],
+          }).then((d) => d ?? null).catch(() => null)
+          : Promise.resolve(null);
+      }
+      return dealRead;
+    }
+
+    // What this quote needs approval for, and what of it is not covered by
+    // the approval it has, the quote read as this write leaves it.
+    async function assess() {
+      const subtotal = num(now('subtotal'));
+      const deepest = await deepestDiscount();
+      const deal = await readDeal();
+      const dealApproved = deal?.approval_status === 'approved'
+        ? (typeof deal.approved_amount === 'number' ? deal.approved_amount : num(deal.amount))
+        : 0;
+      const reasons: string[] = [];
+      if (deepest === null) reasons.push('discount_unknown');
+      else if (deepest > DISCOUNT_LINE) reasons.push('discount_over');
+      if (subtotal >= LARGE_DEAL_AMOUNT && subtotal > dealApproved) reasons.push('over_approved_amount');
+
+      const approved = now('discount_approval_status') === 'approved';
+      const approvedSubtotal = now('approved_subtotal');
+      const approvedDiscount = now('approved_discount');
+      const covers = (reason: string): boolean => {
+        if (!approved) return false;
+        if (reason === 'over_approved_amount') return !blank(approvedSubtotal) && subtotal <= num(approvedSubtotal) + 0.005;
+        // The Approved Discount % covers a discount as deep or shallower: the
+        // deepest line's, or, while it cannot be judged, the quote's own.
+        if (blank(approvedDiscount)) return false;
+        return (deepest === null ? num(now('discount')) : deepest) <= num(approvedDiscount) + 0.005;
+      };
+      const uncovered = reasons.filter((r) => !covers(r));
+      return { subtotal, deepest, deal, dealApproved, approved, approvedSubtotal, approvedDiscount, uncovered };
+    }
+
+    // ─── Whether the quote can be printed (hotcrm#3209) ──────────────────
+    //
+    // Print Quote (`print_quote`) is offered while Print Status reads
+    // anything but one of the two holds; this writes it, on every write that
+    // can change the answer, whoever makes it (an administrator's, a flow's
+    // and the seed's too):
+    //
+    // - `opportunity_unapproved`: the opportunity needs its Large Deal
+    //   Approval and does not have it: open, Amount at or over
+    //   `LARGE_DEAL_AMOUNT`, Approval Status not Approved (the hold
+    //   `quote_workflow` puts on Submit for Review, hotcrm#3206). Opportunity
+    //   Awaiting Approval mirrors it. When the opportunity cannot be read, the
+    //   mirror as stored stands.
+    // - `quote_unapproved`: the quote needs an approval it does not have, by
+    //   the same `uncovered` that refuses Mark Presented: never approved,
+    //   pending, rejected, or changed beyond what was approved.
+    // - `printable`: neither.
+    //
+    // The opportunity's own changes reach the quote through
+    // `quote_print_status_sync` (`../flows/quote-print-status-sync.flow.ts`).
+    // Every insert is judged, a batch insert's rows included: each row of a
+    // batch insert is dispatched `per-row` with its own input. A predicate
+    // (bulk) update hands every row one payload (D3, `forecast.hook.ts`), so
+    // it derives nothing here: a bulk price change leaves Print Status as it
+    // was until the quote's next by-id write.
+    const VERDICT_KEYS = [
+      'subtotal', 'discount', 'line_items_total', 'max_line_discount', 'crm_opportunity', 'status',
+      'discount_approval_status', 'approved_subtotal', 'approved_discount', 'opportunity_needs_approval',
+    ];
+    const judgesPrint = event === 'beforeInsert'
+      || (event === 'beforeUpdate' && ctx.dispatch?.mode !== 'per-row' && VERDICT_KEYS.some((k) => k in input));
+    async function stampPrintStatus(known?: { uncovered: string[] }): Promise<void> {
+      if (!judgesPrint) return;
+      const { uncovered } = known ?? await assess();
+      const deal = await readDeal();
+      const held = deal
+        ? !String(deal.stage ?? '').startsWith('closed_') && num(deal.amount) >= LARGE_DEAL_AMOUNT && deal.approval_status !== 'approved'
+        : !!dealId && prev.opportunity_needs_approval === true;
+      input.opportunity_needs_approval = held;
+      input.print_status = held ? 'opportunity_unapproved' : uncovered.length > 0 ? 'quote_unapproved' : 'printable';
+    }
+
     // ─── The approval granted: stamp what was approved (card rule 5) ─────
     // When the discount could not be judged, the one discount the approver
     // could read, the quote's own Discount %, is what was approved: a deeper
@@ -186,10 +278,10 @@ const quoteApprovalStatus: Hook = {
       const judged = await deepestDiscount();
       input.approved_subtotal = num(now('subtotal'));
       input.approved_discount = judged === null ? num(now('discount')) : judged;
+      await stampPrintStatus();
       return;
     }
 
-    const person = !!ctx.user?.id && !ctx.session?.isSystem;
     const was = event === 'beforeInsert' ? '' : String(prev.status ?? '');
     const asked = typeof input.status === 'string' ? input.status : was;
     const entering = (s: string): boolean => asked === s && was !== s;
@@ -200,43 +292,19 @@ const quoteApprovalStatus: Hook = {
         input.approval_amount = null;
         input.approval_reason = [];
       }
+      await stampPrintStatus();
       return;
     }
 
     const repricing = event === 'beforeUpdate' && was === 'presented' && asked === 'presented'
       && ['subtotal', 'discount'].some((k) => k in input && input[k] !== prev[k]);
-    if (!entering('in_review') && !entering('presented') && !entering('accepted') && !repricing) return;
+    if (!entering('in_review') && !entering('presented') && !entering('accepted') && !repricing) {
+      await stampPrintStatus();
+      return;
+    }
 
-    // What this quote needs approval for, and what of it is not covered by
-    // the approval it already has.
-    const subtotal = num(now('subtotal'));
-    const deepest = await deepestDiscount();
-    const dealId = [input.crm_opportunity, prev.crm_opportunity].find((v) => typeof v === 'string' && v !== '');
-    const deal = dealId
-      ? await api.object('crm_opportunity').findOne({
-        where: { id: String(dealId) }, fields: ['amount', 'approval_status', 'approved_amount'],
-      }).catch(() => null)
-      : null;
-    const dealApproved = deal?.approval_status === 'approved'
-      ? (typeof deal.approved_amount === 'number' ? deal.approved_amount : num(deal.amount))
-      : 0;
-    const reasons: string[] = [];
-    if (deepest === null) reasons.push('discount_unknown');
-    else if (deepest > DISCOUNT_LINE) reasons.push('discount_over');
-    if (subtotal >= LARGE_DEAL_AMOUNT && subtotal > dealApproved) reasons.push('over_approved_amount');
-
-    const approved = prev.discount_approval_status === 'approved';
-    const approvedSubtotal = prev.approved_subtotal;
-    const approvedDiscount = prev.approved_discount;
-    const covers = (reason: string): boolean => {
-      if (!approved) return false;
-      if (reason === 'over_approved_amount') return !blank(approvedSubtotal) && subtotal <= num(approvedSubtotal) + 0.005;
-      // The Approved Discount % covers a discount as deep or shallower: the
-      // deepest line's, or, while it cannot be judged, the quote's own.
-      if (blank(approvedDiscount)) return false;
-      return (deepest === null ? num(now('discount')) : deepest) <= num(approvedDiscount) + 0.005;
-    };
-    const uncovered = reasons.filter((r) => !covers(r));
+    const assessed = await assess();
+    const { subtotal, deepest, dealApproved, approved, approvedSubtotal, approvedDiscount, uncovered } = assessed;
 
     // ─── 1. Submit for Review ───────────────────────────────────────────
     if (entering('in_review')) {
@@ -253,11 +321,15 @@ const quoteApprovalStatus: Hook = {
       if (typeof ctx.notice === 'function') {
         ctx.notice(await ctx.text(uncovered.length > 0 ? 'submitted' : 'no_approval'));
       }
+      await stampPrintStatus(assessed);
       return;
     }
 
     // ─── 2-4. Presented, Accepted, repriced on Presented ─────────────────
-    if (uncovered.length === 0) return;
+    if (uncovered.length === 0) {
+      await stampPrintStatus(assessed);
+      return;
+    }
     const name = String(now('name') ?? '').trim();
     const what = `Quote ${name || '(new)'}`;
     const facts = `subtotal ${subtotal}, deepest discount ${deepest === null ? 'unknown' : deepest}, opportunity approved amount ${dealApproved}, needs ${uncovered.join(', ')}, discount_approval_status ${String(prev.discount_approval_status ?? 'unset')}`;

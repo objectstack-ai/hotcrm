@@ -179,3 +179,44 @@ describe('a deal a colleague quoted', () => {
     expect(answer.status, JSON.stringify(answer.body)).toBe(200);
   }, 60_000);
 });
+
+/**
+ * Print Quote reads the quote's own Print Status (hotcrm#3209), which a save
+ * writes from the opportunity. `quote_approval_status` reads that opportunity
+ * as the writer: for one who cannot open it, it counts as approved for 0.
+ */
+describe('Print Status of a quote whose deal its owner cannot open', () => {
+  const quoted = async (amount: number, approval: Rec): Promise<{ deal: string; quote: string; line: string }> => {
+    const customer = await account(ann);
+    const product = await one('crm_product', { name: 'Widget', product_code: `UN-${customer}`, is_active: true, list_price: 1_000, family: 'cloud' });
+    const deal = await one('crm_opportunity', { name: 'Hidden deal', crm_account: customer, stage: 'proposal', amount, close_date: '2030-01-01', owner_id: bob.id });
+    await force('crm_opportunity', deal, approval);
+    const quote = await document('crm_quote', customer, ann, { crm_opportunity: deal });
+    const line = await one('crm_quote_line_item', { crm_quote: quote, crm_product: product, quantity: 150, unit_price: 1_000 });
+    expect(await letters(ann, 'crm_opportunity', deal, 'R'), 'the premise').toBe('-');
+    return { deal, quote, line };
+  };
+  /** As the console binds it: read by Ann. */
+  const status = async (quote: string): Promise<unknown> => ((await send(ann, 'GET', `/data/crm_quote/${quote}`)).body.record as Rec).print_status;
+
+  it('within an approved deal: printable, held once its owner changes the discount, printable again once somebody who opens the deal does', async () => {
+    const manager = await signUpPerson(verify, 'manager@unseen.test', { name: 'manager', positions: ['crm_sales_manager'] });
+    const { quote, line } = await quoted(200_000, { approval_status: 'approved', approved_amount: 200_000 });
+    expect(await status(quote)).toBe('printable');
+    // A line reaches the quote in the platform's own write, which reads the deal.
+    expect((await send(ann, 'PATCH', `/data/crm_quote_line_item/${line}`, { quantity: 140 })).status).toBe(200);
+    expect(await status(quote)).toBe('printable');
+    for (const [who, discount, expected] of [[ann, 5, 'quote_unapproved'], [manager, 6, 'printable']] as const) {
+      expect((await send(who, 'PATCH', `/data/crm_quote/${quote}`, { discount })).status).toBe(200);
+      expect(await status(quote), who.id).toBe(expected);
+    }
+  }, 60_000);
+
+  it('on a deal waiting for its approval: held, and its owner\'s own save does not release it', async () => {
+    const { quote, line } = await quoted(200_000, { approval_status: 'pending' });
+    expect(await status(quote)).toBe('opportunity_unapproved');
+    expect((await send(ann, 'PATCH', `/data/crm_quote_line_item/${line}`, { quantity: 50 })).status).toBe(200);
+    expect((await send(ann, 'PATCH', `/data/crm_quote/${quote}`, { discount: 5 })).status).toBe(200);
+    expect(await status(quote)).toBe('opportunity_unapproved');
+  }, 60_000);
+});

@@ -287,17 +287,21 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // seller lock in `sales_order_workflow`: 171.
     // 171 until hotcrm#3220 added one in `contract_form_and_change`: a
     // person's direct change of the signed terms of an Expired contract.
-    // 172 until hotcrm#3069 added `contact_delete_unseen`'s one: a contact
+    // 172 until hotcrm#3256 added two in `quote_one_accepted`: an acceptance
+    // while another quote of the opportunity is Accepted, and one on a Closed
+    // Lost opportunity: 174.
+    // 174 until hotcrm#3069 added `contact_delete_unseen`'s one: a contact
     // that work the person deleting cannot open still names.
-    // 173 until hotcrm#3069 split the quote's account-approval gate in two
+    // 175 until hotcrm#3069 split the quote's account-approval gate in two
     // (`quote_named_account_approval`), with its two refusals, and added
-    // `quote_on_accepted`'s one: a deal the accepting person cannot edit.
-    // 176 until the billing half of hotcrm#3069 added four: `_source-unseen.ts`
+    // `quote_on_accepted`'s one, a deal the accepting person cannot edit, and
+    // `quote_one_accepted_unseen`'s one, an accepted quote they cannot open.
+    // 179 until the billing half of hotcrm#3069 added four: `_source-unseen.ts`
     // and `_named-source-open.ts`, each in the body two objects lower.
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(180);
+    expect(sites).toHaveLength(183);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {

@@ -33,6 +33,9 @@ import { createSellerCompanyHook } from '../../sales/objects/_seller-company';
  *   (`quote_accepted_order`, on) and the contract draft
  *   (`quote_accepted_contract_draft`, off), both in `../flows/`. The draft
  *   was a hook of this file until then, elevated on its own for #2014.
+ * - `quote_one_accepted` and `quote_one_accepted_unseen` (hotcrm#3256, #3069):
+ *   refuse a person's acceptance while another quote of the opportunity is
+ *   Accepted, naming it only to somebody who can open it.
  * - `quote_price_book` (#2318): a new quote prices from the standard price
  *   book unless it names another; an inactive book is refused, and so is a
  *   book change on a quote that already has line items.
@@ -1001,7 +1004,185 @@ const quoteNamedAccountApproval: Hook = {
   },
 };
 
+/**
+ * One accepted quote per opportunity (hotcrm#3256, the batch-1 design of
+ * objectstack#32573): a person's acceptance is refused while another quote of
+ * the same opportunity is Accepted, naming that quote to somebody who can open
+ * it, and while the
+ * opportunity is Closed Lost. Before it, `quote_on_accepted` left the closed
+ * deal alone and `quote_accepted_order` checked only for an order of the same
+ * quote, so a second acceptance made a second order.
+ *
+ * Beside the approval refusal (`quote_workflow`, #2014), on its boundary:
+ * USER writes only, so system writes and imports pass; a quote with no
+ * opportunity is not judged; Closed Won alone is no refusal, so a deal closed
+ * by hand still takes its first acceptance. Existing double acceptances are
+ * left as they are: only the write that MAKES a quote Accepted is judged.
+ *
+ * ⚠️ Two hooks, by who may open the other quote (hotcrm#3069): a quote is its
+ * owner's, so the accepted one may be a colleague's or another company's.
+ *
+ *  - `quote_one_accepted`, before the save, reads as the WRITER: it names the
+ *    quote it found, and the deal's stage, to somebody who can open them.
+ *  - `quote_one_accepted_unseen`, after the save, reads as the system, pinned to
+ *    the organization (AGENTS.md rules 9, 10), and finds the quote the writer
+ *    cannot open. It says that there is one and nothing else of it.
+ *
+ * ⚠️ The second runs AFTER `quote_on_accepted` (800), on purpose. That hook
+ * refuses, in one sentence, everybody who cannot open the deal. Judged before
+ * it, such a person would be told whether a deal they cannot open has an
+ * accepted quote, or is lost.
+ *
+ * ⚠️ BOUNDARIES, recorded rather than hidden. Each judgement is a read in the
+ * save's own transaction, so two acceptances of two quotes of one opportunity that run at
+ * the same moment can both pass it. No index closes that: one Accepted quote
+ * per opportunity is a partial unique index, and partial indexes were retired
+ * at protocol 17, so the metadata cannot express it. The gap is upstream's,
+ * not this hook's.
+ */
+const quoteOneAccepted: Hook = {
+  name: 'quote_one_accepted',
+  object: 'crm_quote',
+  events: ['beforeUpdate'],
+  priority: 160,
+  description: 'Refuse a person accepting a quote while another quote of its opportunity that they can open is Accepted, or while the opportunity is Closed Lost.',
+  refusals: {
+    VALIDATION_FAILED: {
+      message: '{{subject}} cannot be accepted: quote {{other}} of the same opportunity is already Accepted, and an opportunity has one accepted quote. If the customer is buying more, or the first order was cancelled, create a new opportunity for it.',
+      status: 400,
+      params: ['subject', 'quote', 'other'],
+      reasons: {
+        opportunity_closed_lost: { message: '{{subject}} cannot be accepted: its opportunity is Closed Lost. Reopen the opportunity first.' },
+      },
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope. ⚠️ Mirrored from `src/sales/objects/_refusal.ts` because a lowered
+    // body has no module scope and `extractHookBody` THROWS on an import;
+    // `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
+    const api = ctx.api as HookApi | undefined;
+    const input = (ctx.input ?? {}) as Record<string, unknown>;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    if (!api || !ctx.user?.id || input.status !== 'accepted' || previous.status === 'accepted') return;
+    const pick = (key: string): unknown => (key in input ? input[key] : previous[key]);
+    const dealId = pick('crm_opportunity');
+    if (typeof dealId !== 'string' || !dealId) return;
+    const org = [ctx.user?.organizationId, input.organization_id, previous.organization_id]
+      .find((v): v is string => typeof v === 'string' && v !== '');
+    const inOrg = org ? { organization_id: org } : {};
+    const label = (q: Record<string, unknown>): string => (typeof q.name === 'string' && q.name.trim())
+      || (typeof q.quote_number === 'string' ? q.quote_number.trim() : '');
+    const name = label(previous);
+    const subject = name ? `Quote ${name}` : 'Quote';
+    const others = (await api.object('crm_quote').find({
+      where: { crm_opportunity: dealId, status: 'accepted', ...inOrg },
+      fields: ['id', 'name', 'quote_number'],
+      // One is enough: the quote being accepted is not Accepted in storage (the
+      // guard above), so it is never among the rows.
+      top: 1,
+    })).filter((q) => q.id !== previous.id);
+    if (others.length > 0) {
+      const other = label(others[0]!) || 'untitled';
+      throw Object.assign(refuse(
+        `${subject} cannot be accepted: quote ${other} of the same opportunity is already Accepted, and an opportunity has one accepted quote. If the customer is buying more, or the first order was cancelled, create a new opportunity for it.`,
+        'VALIDATION_FAILED',
+        400,
+      ), { params: { subject, quote: name, other } });
+    }
+    const deal = await api.object('crm_opportunity').findOne({ where: { id: dealId, ...inOrg }, fields: ['stage'] });
+    if (deal?.stage === 'closed_lost') {
+      throw Object.assign(refuse(
+        `${subject} cannot be accepted: its opportunity is Closed Lost. Reopen the opportunity first.`,
+        'VALIDATION_FAILED',
+        400,
+      ), { reason: 'opportunity_closed_lost', params: { subject, quote: name } });
+    }
+  },
+};
+
+/** The same rule on an accepted quote the writer cannot open: see above. */
+const quoteOneAcceptedUnseen: Hook = {
+  name: 'quote_one_accepted_unseen',
+  object: 'crm_quote',
+  events: ['afterUpdate'],
+  // Only the save that accepts, as `quote_on_accepted` declares it.
+  condition: P`previous.status != 'accepted' && record.status == 'accepted'`,
+  priority: 810,
+  onError: 'abort',
+  runAs: 'system',
+  description: 'Refuse a person accepting a quote while another quote of its opportunity that they cannot open is Accepted, without naming it.',
+  refusals: {
+    VALIDATION_FAILED: {
+      message: '{{subject}} cannot be accepted: another quote of the same opportunity is already Accepted, and an opportunity has one accepted quote. If the customer is buying more, or the first order was cancelled, create a new opportunity for it.',
+      status: 400,
+      params: ['subject', 'quote'],
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope. ⚠️ Mirrored from `src/sales/objects/_refusal.ts` because a lowered
+    // body has no module scope and `extractHookBody` THROWS on an import;
+    // `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
+    const api = ctx.api as HookApi | undefined;
+    const input = (ctx.input ?? {}) as Record<string, unknown>;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    if (!api || !ctx.user?.id) return;
+    const dealId = 'crm_opportunity' in input ? input.crm_opportunity : previous.crm_opportunity;
+    const quoteId = [previous.id, input.id].find((v): v is string => typeof v === 'string' && v !== '');
+    if (typeof dealId !== 'string' || !dealId || !quoteId) return;
+    const org = [ctx.user?.organizationId, input.organization_id, previous.organization_id]
+      .find((v): v is string => typeof v === 'string' && v !== '');
+    // Two rows are enough: the quote just accepted may be one of them.
+    const others = (await api.object('crm_quote').find({
+      where: { crm_opportunity: dealId, status: 'accepted', ...(org ? { organization_id: org } : {}) },
+      fields: ['id'],
+      top: 2,
+    })).filter((q) => q.id !== quoteId);
+    if (others.length === 0) return;
+    // ⛔ Nothing of the other quote: no name, number, id or owner.
+    const name = (typeof previous.name === 'string' && previous.name.trim())
+      || (typeof previous.quote_number === 'string' ? previous.quote_number.trim() : '');
+    const subject = name ? `Quote ${name}` : 'Quote';
+    throw Object.assign(refuse(
+      `${subject} cannot be accepted: another quote of the same opportunity is already Accepted, and an opportunity has one accepted quote. If the customer is buying more, or the first order was cancelled, create a new opportunity for it.`,
+      'VALIDATION_FAILED',
+      400,
+    ), { params: { subject, quote: name } });
+  },
+};
+
 /** Fill Seller Company, and copy the seller onto the quote when it is accepted (hotcrm#3066). */
 const quoteSellerCompany = createSellerCompanyHook('crm_quote', 'quote_seller_company');
 
-export default [quoteValidation, quotePriceBook, quoteAccepted, quoteAccountApproval, quoteNamedAccountApproval, quoteSellerCompany];
+export default [quoteValidation, quotePriceBook, quoteAccepted, quoteAccountApproval, quoteNamedAccountApproval, quoteOneAccepted, quoteOneAcceptedUnseen, quoteSellerCompany];

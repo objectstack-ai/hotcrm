@@ -18,7 +18,7 @@ type Rec = Record<string, any>;
  *   - `case_intake` (members: `crm_service_agent`) and `case_intake_assignment`
  *     (least_loaded over open cases);
  *   - `lead_intake` (members: `crm_sales_rep`) and `lead_intake_assignment`
- *     (least_loaded over unconverted leads).
+ *     (least_loaded over open leads: not converted, not unqualified).
  *
  * The platform's contract, measured here on the shipped app: a rule runs once
  * per insert, after every `beforeInsert` hook, and only when the record names
@@ -319,5 +319,22 @@ describe('leads route the same way', () => {
     const lead = await stored('crm_lead', idOf(await systemInsert(verify, 'crm_lead', newLead())));
     expect(lead.owner_id).toBe(free.id);
     expect(lead.queue).toBe('lead_intake');
+  });
+
+  it('counts only open leads: unqualified ones are not load (#3257)', async () => {
+    await releasePositions('crm_sales_rep');
+    const rep = (n: string) => signUpPerson(verify, `rep-${n}.${++k}@ownership-queues.test`, {
+      name: `Rep ${n}`, positions: ['crm_sales_rep'], permissionSets: ['sales_rep'],
+    });
+    const a = await rep('a');
+    const b = await rep('b');
+    // A: 2 open + 8 unqualified = 10 unconverted; B: 5 open.
+    await verify.seed('crm_lead', [
+      ...Array.from({ length: 2 }, () => newLead({ owner_id: a.id })),
+      ...Array.from({ length: 8 }, () => newLead({ owner_id: a.id, status: 'unqualified', disqualification_reason: 'not_a_fit' })),
+      ...Array.from({ length: 5 }, () => newLead({ owner_id: b.id })),
+    ]);
+    const lead = await stored('crm_lead', idOf(await systemInsert(verify, 'crm_lead', newLead())));
+    expect(lead.owner_id, 'unqualified leads are counting as load').toBe(a.id);
   });
 });

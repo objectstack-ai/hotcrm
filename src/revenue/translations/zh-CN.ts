@@ -8,6 +8,7 @@ import { CONTRACT_DRAFT_NODE_IDS } from '../../sales/flows/_contract-draft';
 // `_thresholds.ts` alone (#1711).
 import { QUOTE_DISCOUNT_APPROVAL_PERCENT, QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
 import { WON_NET_SWEEP_LIMIT } from '../flows/won-net-amount-backfill.flow';
+import { QUOTE_PRINT_SYNC_LIMIT } from '../flows/quote-print-status-sync.flow';
 
 /**
  * 简体中文 (zh-CN) — the revenue module's own translations: every row whose
@@ -65,6 +66,25 @@ export const zhCN: TranslationData = {
       refusals: {
         FORBIDDEN: {
           message: '接受这张报价单会把它的商机关闭为赢单，而你不能编辑这个商机。请让商机的负责人或销售经理来接受这张报价单，或请他们把商机共享给你编辑。',
+        },
+      },
+    },
+    // One accepted quote per opportunity (hotcrm#3256).
+    quote_one_accepted: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: '报价单{{quote}}不能接受：同一商机的报价单{{other}}已接受，一个商机只能有一份已接受的报价单。客户追加购买，或第一张订单已取消，请为此新建商机。',
+          reasons: {
+            opportunity_closed_lost: { message: '报价单{{quote}}不能接受：它的商机阶段为「失败」。请先重新打开该商机。' },
+          },
+        },
+      },
+    },
+    // The same rule on a quote the person cannot open (hotcrm#3069): names nothing.
+    quote_one_accepted_unseen: {
+      refusals: {
+        VALIDATION_FAILED: {
+          message: '报价单{{quote}}不能接受：同一商机的另一份报价单已接受，一个商机只能有一份已接受的报价单。客户追加购买，或第一张订单已取消，请为此新建商机。',
         },
       },
     },
@@ -307,6 +327,12 @@ export const zhCN: TranslationData = {
         approval_discount: { label: '实际折扣 (%)', help: '提交审核时，各明细行相对标准价的最深折扣（计入行折扣和整单折扣）。有明细行没有标准价或没有明细行时为空。' },
         opportunity_approved_amount: { label: '商机批准金额', help: '提交审核时商机的批准金额；商机未获批时为 0。' },
         approved_subtotal: { label: '已批准小计', help: '上一次审批批准的小计。小计更高需要重新审批。' },
+        print_status: {
+          label: '打印状态',
+          help: '这张报价单是否提供「打印报价」。所属商机需要大额商机审批而尚未通过，或报价单需要审批而尚未通过时，审批通过后才能打印。',
+          options: { printable: '可以打印', opportunity_unapproved: '报价单所属的商机需审批通过后才能打印。', quote_unapproved: '该报价单需审批通过后才能打印。' },
+        },
+        opportunity_needs_approval: { label: '商机待审批', help: '报价单所属的商机需要大额商机审批且尚未通过时为“是”。' },
         submitted_by: { label: '提交人', help: '提交这张报价单审批的人。' },
         tax: { label: '税额' },
         shipping_handling: { label: '运费及手续费' },
@@ -567,6 +593,11 @@ export const zhCN: TranslationData = {
     },
     quote_accepted_order: {
       label: '已接受的报价单创建订单',
+    },
+    quote_print_status_sync: {
+      refusals: {
+        end_truncated: { message: `本次运行读取了 ${QUOTE_PRINT_SYNC_LIMIT} 张商机的未结报价单，这是一次运行可读的上限，其余报价单可能还没有更新能否打印。它们会在下一次价格或审批变化时重新判断。` },
+      },
     },
     won_net_amount_backfill: {
       refusals: {

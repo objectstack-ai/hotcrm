@@ -88,6 +88,22 @@ const leadHook: Hook = {
     // second pattern with no boundary.
     const SENIOR_TITLE_PATTERN = /\b(ceo|cto|cfo|cio|coo|founder|fundador|fundadora|vp|vice president|vicepresidente|presidente|director|directora|head of|jefe de|jefa de)\b/i;
     const SENIOR_TITLE_CJK_PATTERN = /(总监|總監|总经理|總經理|副总|副總|总裁|總裁|首席|董事长|董事長|创始人|創始人|负责人|負責人|部長|部长|本部長|取締役|社長|役員)/;
+    // A personal mailbox earns no company-email point (#3257). The WHOLE
+    // domain after the last `@`, lower-cased, is compared with one list: the
+    // old suffix pattern missed domains (126.com, sina.cn) and was unanchored,
+    // so `someone@techqq.com` read as personal. The families below take one
+    // or two labels after their name, for every country (yahoo.co.jp).
+    const PERSONAL_MAIL_DOMAINS = new Set([
+      'gmail.com', 'googlemail.com', 'ymail.com', 'msn.com', 'icloud.com', 'me.com', 'mac.com', 'aol.com',
+      'proton.me', 'protonmail.com', 'qq.com', 'vip.qq.com', 'foxmail.com', '163.com', 'vip.163.com', '126.com',
+      'yeah.net', 'sina.com', 'sina.cn', 'vip.sina.com', 'sohu.com', '139.com', '189.cn', 'aliyun.com', '21cn.com', 'tom.com',
+      'vip.126.com', '188.com', 'vip.21cn.com', 'msn.cn', 'mail.ru', 'yandex.com', 'zoho.com', 'naver.com', 'web.de', 't-online.de',
+    ]);
+    const PERSONAL_MAIL_FAMILY = /^(yahoo|hotmail|outlook|live|gmx)(\.[a-z0-9-]+){1,2}$/;
+    function isPersonalMailbox(email: string): boolean {
+      const domain = email.slice(email.lastIndexOf('@') + 1).trim().toLowerCase().replace(/\.$/, '');
+      return PERSONAL_MAIL_DOMAINS.has(domain) || PERSONAL_MAIL_FAMILY.test(domain);
+    }
     function computeRating(input: Record<string, unknown>): number {
       let score = 0;
       const email = typeof input.email === 'string' ? input.email : '';
@@ -98,7 +114,7 @@ const leadHook: Hook = {
       const industry = typeof input.industry === 'string' ? input.industry : '';
       const employees = typeof input.number_of_employees === 'number' ? input.number_of_employees : 0;
       const revenue = typeof input.annual_revenue === 'number' ? input.annual_revenue : 0;
-      if (email && !/(gmail|yahoo|hotmail|outlook|qq|163)\.com$/i.test(email)) score += 1;
+      if (email && !isPersonalMailbox(email)) score += 1;
       if (phone.length > 0) score += 0.5;
       if (SENIOR_TITLE_PATTERN.test(title) || SENIOR_TITLE_CJK_PATTERN.test(title)) score += 1.5;
       if (HIGH_VALUE_INDUSTRIES.has(industry)) score += 1;
