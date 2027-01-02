@@ -2,11 +2,11 @@
 
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
+import { allHooks } from '../objectstack.composition';
 import { extractHookBody } from '@objectstack/cli/hook-body';
 import oppHooks from '../src/sales/objects/opportunity.hook';
 import leadHooks from '../src/sales/objects/lead.hook';
 import quoteHooks from '../src/revenue/objects/quote.hook';
-import restoredOnQuote from '../src/revenue/objects/quote.restored-link.hook';
 import { committedFile, hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
 
 /**
@@ -173,10 +173,12 @@ describe('the evidence is the delete itself', () => {
 // A link a freeze hands on and this hook does not know would be filled by hand.
 it('judges every link the three freezes hand on', () => {
   const source = (hook: Rec): string => extractHookBody(hook.handler, hook.name).source;
-  const judged = source(restoredOnQuote[0] as Rec);
-  for (const [object, hooks, freeze] of [
-    ['crm_quote', quoteHooks, 'quote_workflow'], ['crm_opportunity', oppHooks, 'opportunity_lifecycle'], ['crm_lead', leadHooks, 'lead_automation'],
+  for (const [object, hooks, freeze, judge] of [
+    ['crm_quote', quoteHooks, 'quote_workflow', 'quote_restored_link'],
+    ['crm_opportunity', oppHooks, 'opportunity_lifecycle', 'opportunity_restored_link'],
+    ['crm_lead', leadHooks, 'lead_automation', 'lead_restored_link'],
   ] as const) {
+    const judged = source((allHooks as Rec[]).find((h) => h.name === judge && h.object === object)!);
     const body = source((hooks as Rec[]).find((h) => h.name === freeze)!);
     const handedOn = [...new RegExp('REFERENCE_FIELDS = new Set\\(\\[([^\\]]*)\\]').exec(body)![1]!.matchAll(/["']([^"']+)["']/g)].map((m) => m[1]);
     const known = [...new RegExp(`${object}: \\{([^}]*)\\}`).exec(judged)![1]!.matchAll(/(\w+):/g)].map((m) => m[1]);

@@ -125,7 +125,7 @@ export function createRestoredLinkHook(objectName: string, hookName: string): Ho
           where: { record_id: { $in: [value, named.crm_account].filter((id) => typeof id === 'string') }, ...inOrg },
           fields: ['id', 'snapshot'],
           top: 50,
-        });
+        }).catch(() => []); // no recycle bin, no evidence
         return entries.some((entry) => {
           const snapshot = (typeof entry.snapshot === 'string' ? JSON.parse(entry.snapshot) : entry.snapshot) as
             { rows?: Array<{ object: string; id: string; values: Row }>; clearedReferences?: Row[] } | null;
