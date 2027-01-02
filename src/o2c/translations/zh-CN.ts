@@ -1463,23 +1463,14 @@ export const zhCN: TranslationData = {
   },
   apps: {
     // The ids this package contributes into the Sales app: the collection
-    // plan the reps write, and the manual (#2465).
+    // plan and the invoice requests the reps write (#2465, #3304).
     crm_enterprise: {
       navigation: {
         nav_billing_milestones: {
           label: '回款计划',
         },
         nav_my_invoice_requests: {
-          label: '我的开票申请',
-        },
-        nav_invoice_requests_to_approve: {
-          label: '待我审批的开票申请',
-        },
-        nav_my_invoice_reversals: {
-          label: '我的红冲申请',
-        },
-        nav_help_o2c: {
-          label: '订单与回款手册',
+          label: '开票申请',
         },
       },
     },

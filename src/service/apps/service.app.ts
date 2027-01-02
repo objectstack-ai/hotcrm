@@ -19,12 +19,6 @@ import { HOTCRM_ICON } from '../../sales/apps/crm.app';
 export const NOT_A_SALES_REP = P`!("crm_sales_rep" in current_user.positions)`;
 
 /**
- * The rep's own Knowledge entry in the Sales app (#2367 row 1): exactly the
- * members `NOT_A_SALES_REP` refuses. Contributed from `src/service/index.ts`.
- */
-export const SALES_REP = P`"crm_sales_rep" in current_user.positions`;
-
-/**
  * The read gate on this package's dashboard and report entries (#2073 item 1,
  * #2338 item 1): the console prunes an object entry by read access, but not a
  * dashboard or a report entry, so a member who reads no cases would be offered

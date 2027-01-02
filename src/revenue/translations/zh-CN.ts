@@ -595,8 +595,6 @@ export const zhCN: TranslationData = {
         nav_quote: { label: '报价' },
         nav_product: { label: '产品' },
         nav_price_book: { label: '价格表' },
-        nav_product_catalog_dashboard: { label: '产品目录' },
-        nav_help_revenue: { label: '收入手册' },
       },
     },
   },
