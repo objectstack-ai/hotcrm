@@ -19,7 +19,7 @@ import {
   OpportunityLineItem, PriceBook, PriceBookEntry, Product, Quote, QuoteLineItem,
 } from './objects/index.js';
 import {
-  opportunityLineItemHook, priceBookEntryHook, priceBookHook, productHook, quoteHook, quoteApprovalHook, quoteLineItemHook,
+  opportunityLineItemHook, priceBookEntryHook, priceBookHook, productHook, quoteHook, quoteApprovalHook, quoteRestoredLinkHook, quoteLineItemHook,
 } from './objects/hooks.js';
 import { QuotePrintPage } from './pages/index.js';
 import { RevenueTranslations } from './translations/index.js';
@@ -36,7 +36,7 @@ import { OpportunityLineItemViews, PriceBookViews, ProductViews, QuoteLineItemVi
  * `*.hook.ts` may default-export an ARRAY of hooks.
  */
 export const revenueHooks = [
-  opportunityLineItemHook, priceBookHook, priceBookEntryHook, productHook, quoteHook, quoteApprovalHook, quoteLineItemHook,
+  opportunityLineItemHook, priceBookHook, priceBookEntryHook, productHook, quoteHook, quoteApprovalHook, quoteRestoredLinkHook, quoteLineItemHook,
 ].flat();
 
 /**
