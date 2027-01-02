@@ -466,6 +466,10 @@ export const Opportunity = ObjectSchema.create({
       label: 'Campaign',
       description: 'Marketing campaign that generated this opportunity',
       group: 'campaign',
+      // Off the deal's page and forms while the Marketing app is hidden
+      // (#3303). ⛔ Do not remove the field: lead conversion still writes it
+      // (`lead-conversion.flow.ts`), and the campaign's figures count by it.
+      hidden: true,
     }),
 
     // Sales cycle metrics
