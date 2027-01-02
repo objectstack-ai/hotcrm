@@ -34,6 +34,10 @@ const REFUSALS: Hook['refusals'] = {
 const priceBookEntryHook: Hook = {
   name: 'price_book_entry_unique',
   object: 'crm_price_book_entry',
+  // ⛔ Keep `afterInsert`: it is the look that stops two runs at once from
+  // pricing a product twice, and no index stands behind it. The test database
+  // runs writers one after another, so only the case "a price stored between
+  // the two looks" in `test/mass-add-one-write.test.ts` goes red without it.
   events: ['beforeInsert', 'afterInsert'],
   batch: true,
   priority: 200,

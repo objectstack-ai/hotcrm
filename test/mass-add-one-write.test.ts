@@ -117,6 +117,22 @@ describe('Enroll Members writes its list in one step (#3109)', () => {
     expect(await campaignNow(campaign)).toMatchObject({ num_sent: shown.added });
   }, BUDGET_MS);
 
+  it('a list across several campaigns recounts them in one fixed order, so two lists cannot wait for each other', async () => {
+    const ids = [(await campaignOf()).id, (await campaignOf()).id, (await campaignOf()).id].map(String).sort();
+    const people = await contactsOf('operations', 6);
+    for (const order of [ids, [...ids].reverse()]) {
+      const engine = recordEngineWrites(verify);
+      try {
+        await verify.seed('crm_campaign_member', order.map((id, i) => ({
+          crm_campaign: id, crm_contact: people.shift()!.id, status: 'sent',
+        })));
+        expect(engine.of('crm_campaign', 'update').filter((w) => 'num_sent' in (w.args[1] as Rec)).map((w) => (w.args[1] as Rec).id)).toEqual(ids);
+      } finally {
+        engine.restore();
+      }
+    }
+  }, BUDGET_MS);
+
   it('two runs at once on one campaign: nobody is added twice, both runs say what they did, and the count is right', async () => {
     const campaign = await campaignOf();
     await contactsOf('support', 20);
@@ -185,6 +201,30 @@ describe('Add Products writes its list in one step (#3109)', () => {
     const entries = await verify.rows('crm_price_book_entry', { crm_price_book: book.id });
     expect(new Set(entries.map((e) => e.crm_product)).size, 'a product was priced twice').toBe(entries.length);
     expect(runs[0]!.added + runs[1]!.added).toBe(entries.length);
+  }, BUDGET_MS);
+
+  it('a price stored between the two looks: the second entry is refused after its insert, naming the product', async () => {
+    // Two runs on PostgreSQL both look before either has stored. This database
+    // runs writers one after another, so the other run's entry is put in on the
+    // driver once the first look is over, just ahead of the row being inserted.
+    const book = await bookOf();
+    const [product] = await verify.rows('crm_product', { is_active: true });
+    const driver = verify.kernel.getService<Rec>('objectql').getDriverForObject('crm_price_book_entry') as Rec;
+    const create = driver.create.bind(driver) as (...args: unknown[]) => Promise<Rec>;
+    let staged = 0;
+    const spy = vi.spyOn(driver, 'create').mockImplementation(async (...args: unknown[]) => {
+      if (args[0] === 'crm_price_book_entry' && staged === 0) {
+        staged += 1;
+        await create(args[0], { ...(args[1] as Rec), id: `other-run-${++k}` }, args[2]);
+      }
+      return create(...args);
+    });
+    const refused = await verify.hooks.run('crm_price_book_entry', 'insert', {
+      crm_price_book: book.id, crm_product: product!.id, list_price: 10, is_active: true,
+    }, { as: manager.token }).then(() => null, (e: Rec) => e).finally(() => spy.mockRestore());
+    expect(staged, 'control: the other entry was stored').toBe(1);
+    expect(refused).toMatchObject({ code: 'DUPLICATE_VALUE', status: 409 });
+    expect(String(refused!.message)).toContain(`${book.name} already has a price for ${product!.name}.`);
   }, BUDGET_MS);
 
   it('a list that names one product twice is refused whole, naming the product', async () => {

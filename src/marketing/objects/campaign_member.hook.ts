@@ -556,10 +556,17 @@ const campaignMemberMetricsRefresh: Hook = {
   handler: async (ctx: BatchHookContext<'crm_campaign_member', 'afterInsert'>) => {
     const api = ctx.api as HookApi | undefined;
     if (!api) return;
+    // Sorted: the recount holds each campaign's row until the insert is stored,
+    // and two inserts naming the same two campaigns in opposite order would
+    // otherwise wait for each other.
     const campaignIds = [...new Set(ctx.records.map((record) => (record.input as Record<string, unknown>).crm_campaign))]
-      .filter((id): id is string => typeof id === 'string' && id !== '');
-    // A batch hook takes no `onError: 'log'`, and a recount that fails must not
-    // take the new members with it: it is logged, and the next change recounts.
+      .filter((id): id is string => typeof id === 'string' && id !== '')
+      .sort();
+    // A batch hook takes no `onError: 'log'`, so the failure is caught here: it
+    // is logged, the members stay, and the next change recounts. That holds only
+    // for a failure outside the database. A statement PostgreSQL refuses ends
+    // the whole insert, whatever is caught here: no member is stored, and
+    // whoever adds them gets an error.
     try {
       for (const id of campaignIds) {
         // ── recompute ── identical in all five refresh hooks; see the header.
