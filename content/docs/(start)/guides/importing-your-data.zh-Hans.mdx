@@ -177,7 +177,7 @@ curl -X POST "$HOTCRM/api/v1/data/import/jobs/$JOB_ID/undo" -H "Authorization: B
 `Description`
 
 已有的客户请填上 *Customer Since*：新客户以*正式客户*导入而这一格为空时，会记成导入当天。
-只有销售经理或管理员可以填写；销售代表的文件里带日期的行会被拒绝。空白单元格不会改动
+请由销售经理或管理员导入；销售代表以及营销、服务、财务岗位的人导入时，带日期的行会被拒绝。空白单元格不会改动
 已经存在的客户。
 
 *Parent Account* 指向另一个客户，并且可以是同一个文件里更靠后创建的那一行。

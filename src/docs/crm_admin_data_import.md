@@ -185,8 +185,9 @@ import.
 An account created by the file as a **Customer** takes the day of the import as
 its **Customer Since** when the cell is blank, so fill the column for the
 customers you already have. A blank cell changes nothing on an account that
-already exists. Only a sales manager or an administrator can set it: a sales
-rep's row that carries a date is refused.
+already exists. Have a sales manager or an administrator import it: a
+row that carries a date is refused for a sales rep, and for anyone with a
+marketing, service or finance role.
 
 ## Common refusals
 

@@ -97,5 +97,8 @@ export const ArAccountantProfile = {
   // The Order to Cash figures on the contract and the account (#2416).
   fields: {
     ...O2C_FIGURE_FIELDS,
+    // Customer Since is a sales manager's or an administrator's to correct
+    // (hotcrm#3281): without this row `crm_user` opens it on the holder's own accounts.
+    'crm_account.customer_since': { readable: true, editable: false },
   },
 };

@@ -100,7 +100,7 @@ description: 六种内置权限集，以及每一种能查看、编辑和执行�
 | `crm_opportunity.amount` / `probability` | 销售代表、销售经理、营销用户 | 销售代表、销售经理 |
 | `crm_account.annual_revenue` | 销售代表 | 销售经理（对代表只读） |
 | `crm_account.health_score` | 销售代表、服务专员、营销用户、销售经理 | 销售经理 |
-| `crm_account.customer_since` | 能读取该客户的所有人 | 销售经理、管理员（销售代表只读） |
+| `crm_account.customer_since` | 能读取该客户的所有人 | 销售经理、管理员。只有 *CRM 用户*、没有岗位的用户，限自己名下的客户 |
 | `crm_case.internal_notes` | 服务专员、销售经理 | 服务专员 |
 | `crm_case.is_sla_violated` / `resolution_time_hours` | 服务专员 | 无人 —— 它们是计算得出的 |
 | `crm_quote.internal_notes` | 销售代表、销售经理 | 销售代表、销售经理 |

@@ -100,7 +100,7 @@ Profiles also mask individual fields. What ships today:
 | `crm_opportunity.amount` / `probability` | Sales rep, sales manager, marketing user | Sales rep, sales manager |
 | `crm_account.annual_revenue` | Sales rep | Sales manager (read-only for reps) |
 | `crm_account.health_score` | Sales rep, service agent, marketing user, sales manager | Sales manager |
-| `crm_account.customer_since` | Everyone who can read the account | Sales manager, administrator (read-only for reps) |
+| `crm_account.customer_since` | Everyone who can read the account | Sales manager, administrator. A user with only *CRM User* and no role, on their own accounts |
 | `crm_case.internal_notes` | Service agent, sales manager | Service agent |
 | `crm_case.is_sla_violated` / `resolution_time_hours` | Service agent | Nobody — they are computed |
 | `crm_quote.internal_notes` | Sales rep, sales manager | Sales rep, sales manager |

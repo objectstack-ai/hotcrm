@@ -199,8 +199,9 @@ Only the columns below are read; everything else in your file is ignored.
 `Description`
 
 Fill *Customer Since* for the customers you already have: a new account imported as
-a *Customer* with a blank cell takes the day of the import. Only a sales manager or
-an administrator can set it; a sales rep's row that carries a date is refused. A
+a *Customer* with a blank cell takes the day of the import. It takes a sales
+manager or an administrator: a row that carries a date is refused when a sales rep,
+or anyone with a marketing, service or finance role, imports it. A
 blank cell never changes an account that already exists.
 
 *Parent Account* names another account, and it may be one created later in the same

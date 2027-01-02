@@ -86,6 +86,9 @@ export const FinanceControllerProfile = {
     ...O2C_ACCOUNT_FIGURE_FIELDS,
     // A deal's line total, which this set reads as Amount already (hotcrm#2952).
     ...PRE_DISCOUNT_AMOUNT_FIELDS,
+    // Customer Since is a sales manager's or an administrator's to correct
+    // (hotcrm#3281): without this row `crm_user` opens it on the holder's own accounts.
+    'crm_account.customer_since': { readable: true, editable: false },
   },
   // ADR-0058: this set reads other people's opportunities, so it carries the
   // private-deal row filter with it (`_private-opportunity.ts`, hotcrm#2489):

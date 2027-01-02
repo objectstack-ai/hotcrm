@@ -94,6 +94,9 @@ export const MarketingUserProfile = {
     // account health is the renewal team's call — read, never write (#488).
     'crm_opportunity.amount':   { readable: true, editable: false },
     'crm_account.health_score': { readable: true, editable: false },
+    // Customer Since is a sales manager's or an administrator's to correct
+    // (hotcrm#3281): without this row `crm_user` opens it on the holder's own accounts.
+    'crm_account.customer_since': { readable: true, editable: false },
     // A deal's line total, which this set reads as Amount already (hotcrm#2952).
     ...PRE_DISCOUNT_AMOUNT_FIELDS,
   },

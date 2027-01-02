@@ -2,6 +2,7 @@
 
 import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
+import composed from './helpers/composed-stack';
 import {
   activateContract, hotcrmStack, lowerHooks, predicateUpdate, signUpPerson, systemUpdate, type Person,
 } from './helpers/verify-stack';
@@ -28,6 +29,8 @@ let repAndManager: Person;
 let repAndAdmin: Person;
 let k = 0;
 const MARCH = '2026-03-05';
+/** The sets this app ships in its community artifact, by name. */
+const ROLE_SETS: Rec = Object.fromEntries(((composed as Rec).permissions as Rec[]).map((s) => [s.name, s]));
 
 const dayIn = (timeZone: string): string =>
   new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -162,6 +165,17 @@ describe('account_customer_since: filled once, on the day the account first beco
     for (const type of ['prospect', 'partner', 'former']) expect(await since(await prospect({ type }))).toBeNull();
   });
 
+  it('a type set to Customer by mistake: set back first, then cleared by a manager, the first real sale dates it', async () => {
+    const id = await prospect();
+    await setType(rep, id, 'customer');
+    await setType(rep, id, 'prospect');
+    await raw(id, { customer_since: MARCH });
+    expect((await send(manager, 'PATCH', `data/crm_account/${id}`, { customer_since: null })).status).toBe(200);
+    expect(await since(id)).toBeNull();
+    await win(id);
+    expect(await since(id)).toBe(dayIn('UTC'));
+  });
+
   it('two sales at the same moment, and a contract beside them, give one date', async () => {
     const id = await prospect();
     await Promise.all([win(id), win(id), activate(id)]);
@@ -240,6 +254,38 @@ describe('who may type it', { timeout: 60_000 }, () => {
     expect(mixed.status).toBe(403);
     expect((await send(rep, 'POST', 'data/crm_account', { name: `Since Typed ${++k}`, customer_since: '2020-01-01' })).status).toBe(403);
     expect(await since(id)).toBe(MARCH);
+  });
+
+  // Every member holds the default set, which edits their own accounts, beside
+  // the set of their role: the role set has to carry the read-only row.
+  it.each(['sales_leadership', 'marketing_user', 'service_agent', 'service_director', 'finance_controller', 'ar_accountant'])(
+    '%s reads it and cannot change or create it, on an account of their own', async (set) => {
+      const who = await signUpPerson(verify, `${set}@customer-since.test`, { name: set, permissionSets: [set] });
+      const id = await prospect({ owner_id: who.id, type: 'customer', customer_since: MARCH });
+      const read = await send(who, 'GET', `data/crm_account/${id}`);
+      expect(String((read.body.record ?? read.body).customer_since).slice(0, 10)).toBe(MARCH);
+      expect((await send(who, 'PATCH', `data/crm_account/${id}`, { phone: '+1-212-555-0199' })).status).toBe(200);
+      expect((await send(who, 'PATCH', `data/crm_account/${id}`, { customer_since: '2020-01-01' })).status).toBe(403);
+      expect((await send(who, 'POST', 'data/crm_account', { name: `Since Role ${++k}`, customer_since: '2020-01-01' })).status).toBe(403);
+      expect(await since(id)).toBe(MARCH);
+    },
+  );
+
+  it('a member with no role, holding the default set alone, can on an account of their own', async () => {
+    const member = await signUpPerson(verify, 'member@customer-since.test', { name: 'member', permissionSets: [] });
+    const own = await prospect({ owner_id: member.id, type: 'customer' });
+    expect((await send(member, 'PATCH', `data/crm_account/${own}`, { customer_since: MARCH })).status).toBe(200);
+    expect(await since(own)).toBe(MARCH);
+    const other = await prospect({ type: 'customer', customer_since: MARCH });
+    expect((await send(member, 'PATCH', `data/crm_account/${other}`, { customer_since: '2020-01-01' })).status).toBeGreaterThanOrEqual(400);
+    expect(await since(other)).toBe(MARCH);
+  });
+
+  it('every shipped set that names an account says whether it edits the date; only the default set leaves it open', () => {
+    const sets = verify.metadata.items<Rec>('permission').filter((s) => s.objects?.crm_account?.allowRead);
+    const says = (answer: unknown): string[] => sets.filter((s) => s.fields?.['crm_account.customer_since']?.editable === answer).map((s) => String(s.name)).filter((n) => n in ROLE_SETS).sort();
+    expect(says(true)).toEqual(['sales_manager', 'system_admin']);
+    expect(says(undefined)).toEqual(['crm_user']);
   });
 
   it('a sales manager and an administrator can, also when they are a rep too', async () => {

@@ -95,7 +95,13 @@ back.
 
 An account that was already a customer before HotCRM kept this date stays empty,
 also when it buys again. A sales manager or an administrator can fill it in or
-correct it; a sales rep reads it.
+correct it. Everyone else with a role reads it; a user with only the default
+**CRM User** set and no role can change it on accounts they own.
+
+If the type was set to **Customer** by mistake, set the type back first, then
+have a sales manager or an administrator clear the date: the first real sale
+then fills it in. To see the customers won this year, filter the **Accounts**
+list on **Customer Since** from 1 January.
 
 A deal that is created already **Closed Won**, by an import for instance, leaves
 the account's type and **Customer Since** as they are.
