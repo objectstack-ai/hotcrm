@@ -20,7 +20,7 @@ customer, agreeing the price, signing the contract. It does not invoice: your
 billing system issues invoices and takes payments, and HotCRM tells it when
 there is something to bill. Where your company uses the Order to Cash module,
 finance records those invoices and payments in HotCRM too, so sales can see
-them; that module has its own manual under Help.
+them; that module has its own manual.
 
 ## The two moments
 

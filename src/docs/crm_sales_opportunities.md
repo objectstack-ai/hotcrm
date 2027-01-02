@@ -118,8 +118,8 @@ is stamped **Rejected**. Either way you hear the outcome once in the app —
 and once by email. If someone else submitted your deal, that notice goes to
 them, and you get **Deal approved** or **Deal rejected** in the app instead.
 After a rejection or a recall, revise the deal and press **Submit for
-Approval** again: saving never sends it. Approvers act from their **Approvals
-→ Inbox**.
+Approval** again: saving never sends it. Approvers act from
+**Approvals** on the home page.
 
 **Until it is approved**, a large deal cannot move to **Proposal** or
 **Negotiation** and cannot be **Closed Won**, and its quotes stay drafts:

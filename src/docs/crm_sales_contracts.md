@@ -42,7 +42,7 @@ the approval move it. **Submit for Approval** is the button at the top of a
   Frequency** first: a submission without one is refused.
 - While it is **In Approval** the contract is locked. The person who
   submitted it can **Recall** the request with the button at the top of the
-  contract (at the bottom on a phone) or from the Inbox.
+  contract (at the bottom on a phone) or from **Approvals** on the home page.
 - **Rejected** or **recalled**, it goes back to **Draft**: change it and
   submit it again.
 - **Approved**, it moves to **Pending Signature**, and its terms are locked:
@@ -59,7 +59,7 @@ condition on each branch. A Sales Manager approves every contract, and a Sales
 Director also approves a contract over the amount the flow sets, and a
 framework agreement whose value is 0. The amount is the contract's
 **Approval Amount**, written when it is submitted: the order's amount for an
-order contract, the contract value otherwise. It is the amount the Inbox shows
+order contract, the contract value otherwise. It is the amount **Approvals** shows
 beside the request.
 
 ```metadata

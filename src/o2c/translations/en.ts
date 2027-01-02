@@ -701,7 +701,7 @@ export const en: TranslationData = {
           label: 'Awaiting My Approval',
           emptyState: {
             title: 'Nothing waiting for your approval here',
-            message: 'Some approvals appear only in your Inbox, under My Work. Look there too.',
+            message: 'Some approvals appear only under Approvals on the home page. Look there too.',
           },
         },
         invoice_requests_to_invoice: {

@@ -151,7 +151,7 @@ export const createHotCrmRevenueStack = (
         // Sales, not Marketing (#1259): products are the revenue master data
         // every quote line and opportunity line item points at. Its chart, the
         // Product Catalog dashboard, and this module's manual have no entry:
-        // the dashboard opens by its address or a search, the manual from the
+        // the dashboard opens by its address, the manual from the
         // help portal.
         app: 'crm_enterprise',
         group: 'group_more',

@@ -8,6 +8,7 @@ import { servedApp } from './helpers/composed-stack';
 import { CrmApp } from '../src/sales/apps/crm.app';
 import { ExecutiveDashboard } from '../src/sales/dashboards/executive.dashboard';
 import { CrmOverviewDashboard } from '../src/sales/dashboards/crm.dashboard';
+import { ProductCatalogDashboard } from '../src/revenue/dashboards/product-catalog.dashboard';
 import { ServiceDashboard } from '../src/service/dashboards/service.dashboard';
 import { ActivityDashboard } from '../src/sales/dashboards/activity.dashboard';
 import { SalesManagerProfile } from '../src/sales/profiles/sales-manager.profile';
@@ -97,8 +98,11 @@ type AnyRec = Record<string, any>;
  * lands after the group's own children, which is why *My Cases* is the last
  * row of *My Work* and the case reports close *Reports*.
  */
-const childLabels = (g: AnyRec): string[] =>
-  ((g.children ?? []) as AnyRec[]).map((c) => c.label as string);
+// Two entries may share a label for two audiences that never meet (the rep's
+// *Opportunities* and everyone else's, #3304): a reader sees one, so it counts once.
+const childLabels = (g: AnyRec): string[] => [
+  ...new Set(((g.children ?? []) as AnyRec[]).map((c) => c.label as string)),
+];
 
 /** One app's served sidebar, cut the way the tour describes it. */
 const tourOf = (name: string) => {
@@ -143,6 +147,11 @@ const ALL_NAV_LABELS: string[] = TOUR_APPS.flatMap((t) => t.labels);
 const ALLOWED_BOLD = new Set<string>([
   ...ALL_NAV_LABELS,
   ExecutiveDashboard.label as string,
+  // Real dashboards that left the menu (#3304): the page says where they open.
+  CrmOverviewDashboard.label as string,
+  ProductCatalogDashboard.label as string,
+  // The platform home page's own sidebar entry, where approvals wait.
+  'Approvals',
   ...TOUR_APPS.map((t) => t.label),
 ]);
 
@@ -358,22 +367,19 @@ describe('getting-started/quick-tour names the navigation the app really ships (
 });
 
 describe('the source facts the quick-tour table now rests on (#960)', () => {
-  it('the Sales app has one pinned top-level entry and seven groups (#3260)', () => {
-    // The rep's custom home page left with #2740; a rep lands on My Deals by
-    // the app's `landing` instead (`app-navigation-shape.test.ts`).
+  it('the Sales app has one pinned top-level entry and four groups (#3304)', () => {
+    // The rep's custom home page left with #2740; a rep lands on the rep's own
+    // open deals by the app's `landing` instead (`app-navigation-shape.test.ts`).
     expect(PINNED.map((p) => p.label)).toEqual(['Home']);
     // Service and Marketing left with #2417, each to an app of its own.
     expect(GROUP_LABELS).toEqual([
       'Sales',
-      'My Work',
-      // The catalogue, filled by the revenue module (#3260).
-      'Products',
       // What the reps write for finance (#2465, #3260); invoices and payments
       // are in the Order to Cash app.
       'Invoicing and Collection',
       'Analytics',
-      'Reports',
-      'Help',
+      // The manuals, and the catalogue the revenue module fills in.
+      'More',
     ]);
   });
 
@@ -399,9 +405,9 @@ describe('the source facts the quick-tour table now rests on (#960)', () => {
     expect(PINNED[0].dashboardName).toBe(ExecutiveDashboard.name);
   });
 
-  it('Sales and My Work open themselves; every other group stays collapsed (#2295, #2327, #3260)', () => {
-    expect(COLLAPSED).toEqual(['Products', 'Invoicing and Collection', 'Analytics', 'Reports', 'Help']);
-    expect(EXPANDED).toEqual(['Sales', 'My Work']);
+  it('Sales opens itself; every other group stays collapsed (#2295, #2327, #3304)', () => {
+    expect(COLLAPSED).toEqual(['Invoicing and Collection', 'Analytics', 'More']);
+    expect(EXPANDED).toEqual(['Sales']);
   });
 
   it('carries no navigation label matching any name the page calls a phantom', () => {
@@ -409,7 +415,7 @@ describe('the source facts the quick-tour table now rests on (#960)', () => {
     expect(PHANTOMS.filter((n) => labels.has(n))).toEqual([]);
   });
 
-  it.each(TOUR_APPS.map((t) => [t.name, t] as const))('%s routes crm_task through My Work only, and reaches campaign members from no nav item', (_name, t) => {
+  it.each(TOUR_APPS.map((t) => [t.name, t] as const))('%s routes crm_task through one group only, and reaches campaign members from no nav item', (_name, t) => {
     const walk = (nodes: AnyRec[]): AnyRec[] =>
       nodes.flatMap((n) => [n, ...walk((n.children ?? []) as AnyRec[])]);
     const all = walk(t.nav);
@@ -418,16 +424,17 @@ describe('the source facts the quick-tour table now rests on (#960)', () => {
     const taskOwners = t.groups.filter((g) =>
       ((g.children ?? []) as AnyRec[]).some((c) => c.objectName === 'crm_task'),
     ).map((g) => g.label);
-    expect(taskOwners).toEqual(['My Work']);
+    // The Sales app keeps the rep's tasks at the end of Sales (#3304).
+    expect(taskOwners).toEqual([t.name === SALES.name ? 'Sales' : 'My Work']);
   });
 
-  it('routes CRM Overview through Analytics, collapsed on load (#2295, #3260)', () => {
-    const analytics = GROUPS.find((g) => g.label === 'Analytics');
-    expect(analytics?.expanded).toBe(false);
-    const item = ((analytics?.children ?? []) as AnyRec[]).find(
-      (c) => c.dashboardName === CrmOverviewDashboard.name,
-    );
-    expect(item?.label).toBe(CrmOverviewDashboard.label);
+  it('gives CRM Overview and Product Catalog no entry in any app (#3304)', () => {
+    const walk = (nodes: AnyRec[]): AnyRec[] =>
+      nodes.flatMap((n) => [n, ...walk((n.children ?? []) as AnyRec[])]);
+    const opened = TOUR_APPS.flatMap((t) => walk(t.nav)).map((n) => n.dashboardName);
+    expect(opened).toContain(ExecutiveDashboard.name);
+    expect(opened).not.toContain(CrmOverviewDashboard.name);
+    expect(opened).not.toContain(ProductCatalogDashboard.name);
   });
 
   it('keeps the labels the page spells verbatim', () => {

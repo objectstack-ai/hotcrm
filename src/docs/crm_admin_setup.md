@@ -105,7 +105,7 @@ until they are staffed:
 
 - **Sales Representative** — a new lead that arrives with no owner, such as
   one from a web form, goes to the holder with the fewest open leads. Holding
-  this position is also what opens the Sales app on **My Deals** for a rep:
+  this position is also what opens the Sales app on a rep's own open deals:
   give it to every rep, not only the *Sales Rep* permission set. A rep without
   it opens on **Home**, the Executive Overview, which shows zeros for someone
   who owns no records yet.

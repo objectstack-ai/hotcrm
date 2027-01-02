@@ -158,7 +158,7 @@ admin.
 
 This **Admin Manual** needs no HotCRM set. It opens for everyone who may open
 **Setup**: the organization's owner and admins, and the platform administrator.
-Nobody else sees it under **Help**, and **System Administrator** on its own does
+Nobody else sees it under **More**, and **System Administrator** on its own does
 not open it: that set grants HotCRM's records, not Setup.
 
 **Changing a record's owner is a right of its own**, separate from edit:

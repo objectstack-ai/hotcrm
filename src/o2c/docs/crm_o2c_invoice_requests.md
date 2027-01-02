@@ -163,8 +163,8 @@ records it here afterwards.
   directly. Accounts Receivable and the Finance Controller enter, correct and
   void invoices (import, catch-up), and neither deletes one.
 - **Who sees a request.** Whoever can see its account; finance sees all. An
-  approver who cannot see the account sees the request only in their
-  approval Inbox, where they decide it.
+  approver who cannot see the account sees the request only under
+  Approvals on the home page, where they decide it.
 
 ```metadata
 type: state_machine

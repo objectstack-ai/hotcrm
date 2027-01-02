@@ -948,7 +948,7 @@ export const jaJP: TranslationData = {
           label: '自分の承認待ち',
           emptyState: {
             title: 'ここにあなたの承認を待つものはありません',
-            message: '「マイワーク」の「受信トレイ」にだけ表示される承認もあります。そちらもご確認ください。',
+            message: 'ホームの「承認」にだけ表示される承認もあります。そちらもご確認ください。',
           },
         },
         invoice_requests_to_invoice: {
