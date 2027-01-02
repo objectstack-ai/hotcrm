@@ -2,8 +2,9 @@
 
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
+import quoteHooks from '../src/revenue/objects/quote.hook';
 import {
-  approveAccount, hotcrmStack, signUpPerson, switchFlow, flowRuns, recordEngineWrites, systemUpdate, today, committedFile, type Person,
+  runShippedHook, approveAccount, hotcrmStack, signUpPerson, switchFlow, flowRuns, recordEngineWrites, systemUpdate, today, committedFile, type Person,
 } from './helpers/verify-stack';
 
 /**
@@ -41,8 +42,8 @@ import {
  *    link is an ABSENT KEY;
  * 2. the two legs are independent: a contract that refuses to draft no longer
  *    decides whether the opportunity is won — since #2014 they are two hooks;
- * 3. a leg that fails is still REPORTED (its handler throws), so `onError:
- *    'log'` has something true to log instead of nothing at all.
+ * 3. a leg that fails is still REPORTED: the draft on its flow's run, the
+ *    close-won on the hook's `ctx.log`.
  *
  * Assertion (1) is written against the document the hook actually hands the
  * engine, read off the real engine's own `insert` on a real acceptance — the
@@ -118,17 +119,14 @@ const presentedQuote = async (links: { contact?: boolean; opportunity?: boolean;
 
 /**
  * Accept `q` as the rep, with `fault` staging an engine refusal, and wait
- * for the two `async` hooks to finish their legs. Returns what the engine received.
+ * for the contract leg to finish. Returns what the engine received.
  */
 const accept = async (q: QuoteFixture, fault?: Parameters<typeof recordEngineWrites>[1]) => {
   const engine = recordEngineWrites(verify, fault);
-  const logger = (verify.kernel as AnyRec).logger as AnyRec;
-  const reports = vi.spyOn(logger, 'error');
   try {
     await verify.hooks.run('crm_quote', 'update', { id: q.id, status: 'accepted' }, { as: rep.token });
-    // The close-won hook is `async: true` and the draft a record-change flow:
-    // they are done once the contract leg has settled and — when the quote has
-    // an opportunity — the close-won leg has too.
+    // The close-won is done with the save (the hook is blocking, hotcrm#3286);
+    // the draft is a record-change flow, done once the contract leg settled.
     const legs = await vi.waitFor(() => {
       const [contract] = engine.of('crm_contract', 'insert');
       expect(contract, 'the hook drafted no contract at all').toBeTruthy();
@@ -136,26 +134,21 @@ const accept = async (q: QuoteFixture, fault?: Parameters<typeof recordEngineWri
       if (q.opportunity) expect(won.length, 'the close-won leg never ran').toBeGreaterThan(0);
       return { contract: contract!, won };
     }, { timeout: 10_000, interval: 25 });
-    const outcomes = await Promise.all([legs.contract, ...legs.won].map((w) => w.settled));
-    // A failed leg is reported where its kind reports: the close-won is a
-    // hook, whose throw `onError: 'log'` reports on the engine's logger; the
-    // draft is a record-change flow since hotcrm#2558, whose failed run is
-    // recorded on the run row, keyed by the quote that triggered it.
-    const failures = async () => [
-      ...reports.mock.calls
-        .filter(([message]) => String(message).includes('[hook] handler failed'))
-        .map(([, , meta]) => String((meta as AnyRec)?.error ?? '')),
-      ...(await flowRuns(verify, 'quote_accepted_contract_draft', q.id))
-        .filter((r) => r.status === 'failed')
-        .map((r) => `could not draft the contract for quote ${q.id}: ${String(r.error ?? '')}`),
-    ];
-    if (outcomes.some((o) => !o.ok)) {
+    const drafted = await legs.contract.settled;
+    await Promise.all(legs.won.map((w) => w.settled));
+    // A draft that fails is recorded on its flow's run row, keyed by the quote
+    // that triggered it (hotcrm#2558). The close-won reports on the hook's
+    // `ctx.log`, which the in-process handler does not have: its own case
+    // below runs the built hook.
+    const failures = async () => (await flowRuns(verify, 'quote_accepted_contract_draft', q.id))
+      .filter((r) => r.status === 'failed')
+      .map((r) => `could not draft the contract for quote ${q.id}: ${String(r.error ?? '')}`);
+    if (!drafted.ok) {
       await vi.waitFor(async () => expect((await failures()).length, 'the failed leg was never reported').toBeGreaterThan(0),
         { timeout: 10_000, interval: 25 });
     }
     return { doc: legs.contract.args[1] as Rec, contract: legs.contract, engine, reported: await failures() };
   } finally {
-    reports.mockRestore();
     engine.restore();
   }
 };
@@ -236,7 +229,7 @@ describe('a contract that will not draft does not decide whether the deal is won
     expect(opp.stage, 'the accepted quote left its opportunity open').toBe('closed_won');
     expect(opp.win_reason).toBe('quote_accepted');
 
-    // The failure is reported — `onError: 'log'` needs something true to log.
+    // The failure is reported, not swallowed.
     // The failed run is the draft of THIS quote (its `trigger_record_id`),
     // and it says why.
     expect(reported.join('\n')).toMatch(
@@ -246,11 +239,23 @@ describe('a contract that will not draft does not decide whether the deal is won
 
   it('reports the close-won failure too, without hiding the contract it did draft', async () => {
     const q = await presentedQuote();
-    const { contract, reported } = await accept(q, (op, object) =>
-      (op === 'update' && object === 'crm_opportunity' ? new Error('write rejected') : undefined));
+    const refuseClose = (op: string, object: string) =>
+      (op === 'update' && object === 'crm_opportunity' ? new Error('write rejected') : undefined);
+    const { contract } = await accept(q, refuseClose);
 
     const [stored] = await verify.rows('crm_quote', { id: q.id });
-    expect(reported.join('\n')).toMatch(new RegExp(`could not close-won the opportunity of quote ${escape(String(stored!.quote_number))}: write rejected`));
+    expect(stored!.status, 'a fault the person did not cause refused the acceptance').toBe('accepted');
+    const engine = recordEngineWrites(verify, refuseClose);
+    const warn = vi.fn();
+    try {
+      await runShippedHook(verify, (quoteHooks as AnyRec[]).find((h) => h.name === 'quote_on_accepted')!, {
+        event: 'afterUpdate', as: rep.token, input: { id: q.id, status: 'accepted' }, previous: { ...stored, status: 'presented' },
+      }, { warn });
+    } finally {
+      engine.restore();
+    }
+    expect(warn.mock.calls.map(([message]) => String(message)).join('\n'))
+      .toMatch(new RegExp(`could not close-won the opportunity of quote ${escape(String(stored!.quote_number))}: .*write rejected`));
     const outcome = await contract.settled;
     expect(outcome.ok, 'the contract leg was dragged down with the other').toBe(true);
     expect(await verify.rows('crm_contract', { id: ((outcome as AnyRec).value as AnyRec).id })).toHaveLength(1);
