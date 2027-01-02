@@ -116,7 +116,7 @@ export const zhCN: TranslationData = {
     invoice_request_status_guard: {
       refusals: {
         FORBIDDEN: {
-          message: '只有这张开票申请的申请人可以提交、撤回或取消它。',
+          message: '只有这张开票申请的申请人或负责人可以提交、撤回或取消它。',
           reasons: {
             approval_decides: {
               message: '开票申请提交后，由审批人在审批中心批准或驳回。',
@@ -1048,7 +1048,7 @@ export const zhCN: TranslationData = {
           },
           refusals: {
             FORBIDDEN: {
-              message: '只有这张开票申请的申请人可以带入明细。',
+              message: '只有这张开票申请的申请人或负责人可以带入明细。',
             },
             RECORD_NOT_FOUND: {
               message: '这张开票申请已不存在。',

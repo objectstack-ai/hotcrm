@@ -91,8 +91,12 @@ records it here afterwards.
   manager (the manager's manager) stays with them, and one waiting for the
   manager still passes the senior manager it was sent with; then Accounts
   Receivable. Sent again, it takes the two levels.
-- **Whose step.** Only the requester submits, recalls and cancels a draft,
-  rejected or withdrawn request. The approvers decide; nobody sets To Invoice
+- **Whose step.** The requester and the owner of the request submit it, and
+  cancel a draft, rejected or withdrawn one. Whoever may change the request
+  recalls it: those two, every sales rep and sales manager who can open its
+  account, finance and an administrator. A request submitted before HotCRM 7.3
+  is recalled only by the person who submitted it, or an administrator.
+  The approvers decide; nobody sets To Invoice
   or Rejected by hand, and Partly Invoiced comes from the invoices finance
   registers. Only finance cancels a request that is To Invoice, with a reason,
   and marks **Invoicing Complete**, which closes what is not invoiced yet.
@@ -100,6 +104,14 @@ records it here afterwards.
   is closed: nobody changes or deletes it, an administrator included. Its
   header shows Cancelled with a Locked mark beside it, and no Rejected badge,
   even after a rejection; the approval history stays on the Approvals tab.
+- **When an order changes hands.** Its requests go to the new owner, who takes
+  their steps beside the person in **Requested By**. The owner who submits
+  becomes **Requested By**, so the approval starts with their own manager. The
+  new owner needs to be able to open the account. A request In Approval at that
+  moment stays with the approvers it has: they decide it, or the new owner
+  recalls it and submits it again. An order handed to the very person whose
+  decision the request waits for leaves that decision with them: have it
+  decided or recall it first.
 - **The invoice quota.** A request that names an order draws on the order; one
   that names only a contract draws on the contract. **Requested** on the order
   and the contract adds up the requests In Approval, To Invoice and Partly
@@ -156,9 +168,12 @@ records it here afterwards.
 - **Who is told.** In the app's inbox, with a link: a request approved to To
   Invoice tells everyone in Accounts Receivable; a rejection at any level
   tells the requester, with the approver's comment; each invoice registered against a request tells the
-  requester. The requester gets one notice per decision: approved, the
+  requester. The owner is told of both too, if that is somebody else. The requester gets one notice per decision: approved, the
   approval's own **Request approved**; rejected, only the rejection notice.
-  A recall, and an invoice entered with no request, tell nobody.
+  A recall tells the approver the request was waiting for, and also the person
+  who submitted it, when somebody else recalls it. **Request approved** and
+  **Approval request recalled** go to the person who submitted the request, not
+  to an owner who got it since. An invoice entered with no request tells nobody.
 - **Invoices come through a request.** Sales cannot enter an invoice
   directly. Accounts Receivable and the Finance Controller enter, correct and
   void invoices (import, catch-up), and neither deletes one.
