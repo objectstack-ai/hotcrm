@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import type { TranslationData } from '@objectstack/spec/system';
+import { restoredLinkRefusals } from '../../sales/translations/es-ES/restored-link';
 import { sellerCompanyRefusals } from '../../sales/translations/es-ES/seller-company';
 import { CONTRACT_DRAFT_NODE_IDS } from '../../sales/flows/_contract-draft';
 
@@ -129,6 +130,8 @@ export const esES: TranslationData = {
     },
     // Which company may be named as the seller (hotcrm#3066).
     quote_seller_company: sellerCompanyRefusals,
+    // A settled quote takes back only the link a delete took from it (hotcrm#3192).
+    quote_restored_link: restoredLinkRefusals,
     quote_workflow: {
       refusals: {
         RECORD_LOCKED: {

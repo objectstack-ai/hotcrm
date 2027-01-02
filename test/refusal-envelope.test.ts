@@ -128,9 +128,21 @@ describe('the refusal vocabulary is declared once (#1075)', () => {
 });
 
 describe('every refusal names a code the platform will echo (#1075)', () => {
-  const sites = LOWERED.flatMap((h) =>
+  const swept = LOWERED.flatMap((h) =>
     [...h.source.matchAll(CALL)].map((m) => ({ hook: h.name, code: m[1]!, status: Number(m[2]) })),
   );
+  const ofRestoredLink = (s: { hook: string }): boolean => s.hook.endsWith('_restored_link');
+  const sites = swept.filter((s) => !ofRestoredLink(s));
+
+  // hotcrm#3192: one body, one refusal, lowered for each of its three objects.
+  // Counted here rather than in the total below.
+  it('found the refusal of each restored-link hook', () => {
+    expect(swept.filter(ofRestoredLink).map((s) => [s.hook, s.code, s.status]).sort()).toEqual([
+      ['lead_restored_link', 'RECORD_LOCKED', 409],
+      ['opportunity_restored_link', 'RECORD_LOCKED', 409],
+      ['quote_restored_link', 'RECORD_LOCKED', 409],
+    ]);
+  });
 
   it('found every swept call site', () => {
     // 18 until REQ-0003 added the account capability gate in
