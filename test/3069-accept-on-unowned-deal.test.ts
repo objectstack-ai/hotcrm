@@ -137,6 +137,111 @@ describe('an acceptance that has no deal to close', () => {
   }, 60_000);
 });
 
+/**
+ * One accepted quote per opportunity (hotcrm#3256), when the accepted one is a
+ * colleague's the person cannot open: still refused, and told nothing of it.
+ */
+describe('a second acceptance, the first being a colleague\'s quote', () => {
+  const UNNAMED = ' cannot be accepted: another quote of the same opportunity is already Accepted, and an opportunity has one accepted quote.';
+  /** Bob's accepted quote on `deal`. */
+  const bobsFirst = async (deal: string): Promise<string> => {
+    const first = await document('crm_quote', String((await row('crm_opportunity', deal))?.crm_account), bob, { name: 'Secret quote', crm_opportunity: deal, subtotal: 400 });
+    await force('crm_quote', first, { status: 'accepted' });
+    expect(await letters(ann, 'crm_quote', first, 'R'), 'the premise').toBe('-');
+    return first;
+  };
+  /** What a person may not be told, and nothing of the acceptance left. */
+  const unnamed = async (answer: { status: number; body: Rec }, { deal, quote }: { deal: string; quote: string }, first: string, stage: string): Promise<void> => {
+    expect([answer.status, answer.body.code], JSON.stringify(answer.body)).toEqual([400, 'VALIDATION_FAILED']);
+    expect(answer.body.error).toContain(UNNAMED);
+    const stored = await row('crm_quote', first);
+    for (const hidden of ['Secret quote', first, String(stored?.quote_number), bob.id, 'bob']) expect(JSON.stringify(answer.body)).not.toContain(hidden);
+    await new Promise((r) => setTimeout(r, 1_000));
+    expect([(await row('crm_quote', quote))?.status, (await row('crm_opportunity', deal))?.stage]).toEqual(['presented', stage]);
+    expect(await orders(quote)).toEqual([]);
+  };
+
+  it('on a deal already won that the rep reads: refused without naming it; once it is shared with them, named', async () => {
+    const made = await offer({ stage: 'closed_won', win_reason: 'better_price' });
+    expect((await share('crm_opportunity', made.deal, bob, ann, 'read')).status).toBe(201);
+    await vi.waitFor(async () => expect(await letters(ann, 'crm_opportunity', made.deal, 'R')).toBe('R'), { timeout: 10_000, interval: 100 });
+    const first = await bobsFirst(made.deal);
+    await unnamed(await accept(ann, made.quote), made, first, 'closed_won');
+    expect((await share('crm_quote', first, bob, ann, 'read')).status).toBe(201);
+    await vi.waitFor(async () => expect(await letters(ann, 'crm_quote', first, 'R')).toBe('R'), { timeout: 10_000, interval: 100 });
+    const named = await accept(ann, made.quote);
+    expect([named.status, named.body.code]).toEqual([400, 'VALIDATION_FAILED']);
+    expect(named.body.error).toContain('quote Secret quote of the same opportunity is already Accepted');
+  }, 90_000);
+
+  it('on an open deal the rep may edit: refused the same way, and the deal stays open', async () => {
+    const made = await offer({ owner_id: ann.id });
+    const first = await bobsFirst(made.deal);
+    await unnamed(await accept(ann, made.quote), made, first, 'proposal');
+  }, 60_000);
+
+  it('a sales manager is told which quote it is', async () => {
+    const { deal, quote } = await offer();
+    await bobsFirst(deal);
+    const answer = await accept(manager, quote);
+    expect(answer.status).toBe(400);
+    expect(answer.body.error).toContain('quote Secret quote of the same opportunity is already Accepted');
+  }, 60_000);
+
+  it('on a deal the rep cannot open: the same answer with an accepted quote, without one, won and lost', async () => {
+    const answers: string[] = [];
+    for (const [over, first] of [[{}, false], [{}, true], [{ stage: 'closed_won', win_reason: 'better_price' }, true], [{ stage: 'closed_lost', loss_reason: 'price' }, false]] as const) {
+      const made = await offer(over);
+      if (first) await bobsFirst(made.deal);
+      const answer = await accept(ann, made.quote);
+      answers.push(`${answer.status} ${answer.body.code} ${answer.body.error}`);
+      expect((await row('crm_quote', made.quote))?.status).toBe('presented');
+    }
+    expect(answers).toEqual(Array(4).fill(`403 FORBIDDEN ${SENTENCE}`));
+  }, 90_000);
+
+  it('named in the save that accepts, a deal the rep cannot open answers as one that does not exist', async () => {
+    const answers: string[] = [];
+    for (const [over, first] of [[{}, false], [{}, true], [{ stage: 'closed_lost', loss_reason: 'price' }, false]] as const) {
+      const { deal } = await offer(over);
+      if (first) await bobsFirst(deal);
+      for (const named of [deal, 'nowhere']) {
+        const { quote } = await offer(null);
+        const answer = await send(ann, 'PATCH', `/data/crm_quote/${quote}`, { status: 'accepted', crm_opportunity: named });
+        answers.push(`${answer.status} ${JSON.stringify(answer.body).replaceAll(named, 'ID')}`);
+      }
+    }
+    expect(answers[0]).toMatch(/^400 /);
+    expect(new Set(answers).size, answers.join('\n')).toBe(1);
+  }, 90_000);
+
+  it('each language has the sentence, naming only the rep\'s own quote', async () => {
+    const { deal, quote } = await offer({ owner_id: ann.id });
+    await bobsFirst(deal);
+    for (const [locale, words] of [['zh-CN', '同一商机的另一份报价单已接受'], ['ja-JP', '同じ商談の別の見積がすでに承認済み'], ['es-ES', 'otra cotización de la misma oportunidad ya está aceptada']] as const) {
+      const said = String((await accept(ann, quote, locale)).body.error);
+      expect(said, locale).toContain(words);
+      expect(said, locale).toMatch(/Document \d/);
+      expect(said, locale).not.toContain('Secret quote');
+    }
+  }, 60_000);
+
+  it('the built hook, in the platform\'s sandbox, refuses the same', async () => {
+    const hook = (quoteHooks as Rec[]).find((h) => h.name === 'quote_one_accepted_unseen')!;
+    const { deal, quote } = await offer({ owner_id: ann.id });
+    const run = (): Promise<Rec | null> => runShippedHook(verify, hook, {
+      event: 'afterUpdate', as: ann.token, input: { id: quote, status: 'accepted' }, previous: { id: quote, name: 'Mine', crm_opportunity: deal, status: 'presented' },
+    }).then(() => null, (e: Rec) => e);
+    await force('crm_quote', quote, { status: 'accepted' });
+    expect(await run(), 'its own acceptance is not another one').toBeNull();
+    // The helper runs the body as the caller, and not under the hook's `runAs`:
+    // a quote Ann can read stands in for the one the system finds.
+    const other = await document('crm_quote', String((await row('crm_quote', quote))?.crm_account), ann, { crm_opportunity: deal });
+    await force('crm_quote', other, { status: 'accepted' });
+    expect(String((await run())?.message)).toContain(`Quote Mine${UNNAMED}`);
+  }, 60_000);
+});
+
 it('a system write is not judged, and closes the deal', async () => {
   const { deal, quote } = await offer();
   const ql = verify.kernel.getService<Rec>('objectql');

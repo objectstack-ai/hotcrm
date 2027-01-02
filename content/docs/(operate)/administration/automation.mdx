@@ -50,7 +50,7 @@ A flow fires one of three ways, set by its start node:
 
 > **Auto-launch needs the `triggers` capability.** Record-change and scheduled flows only fire when the stack's `requires` list includes `triggers` — it installs the record-change + schedule trigger providers (schedule triggers also use the job service). Screen flows are always launched manually.
 
-**Built-in flows in HotCRM** (68). Each row carries the flow's own label — the name listed under a package's **Flow** in App Studio ([how to get there](#switching-a-packaged-flow)), and the name you pick from in **App Studio → Developer → Flow Runs**, so a run you are chasing can be looked up here verbatim:
+**Built-in flows in HotCRM** (69). Each row carries the flow's own label — the name listed under a package's **Flow** in App Studio ([how to get there](#switching-a-packaged-flow)), and the name you pick from in **App Studio → Developer → Flow Runs**, so a run you are chasing can be looked up here verbatim:
 
 | Flow | Trigger | What it does |
 | --- | --- | --- |
@@ -58,6 +58,7 @@ A flow fires one of three ways, set by its start node:
 | **Copy Lead Revenue to New Account** | Subflow | Called by **Lead Conversion Process** to copy the lead's annual revenue onto the account it has just created, with system privilege |
 | **Generate Quote from Opportunity** | Screen | Build a quote from an opportunity and move it to *Proposal* (a large opportunity not yet approved keeps its stage) |
 | **Approved Deal with a Quote Moves to Proposal** | Record change (update) | When a large opportunity is approved while still before *Proposal* and already has a quote, move it to *Proposal* |
+| **Quotes Follow Their Opportunity's Approval for Printing** | Record change (update) | When an opportunity's Large Deal Approval, Approved Amount, open or closed state, or Amount against the $100K line changes, judge again whether each of its open quotes can be printed (**Print Quote** is not shown while an approval holds the quote) |
 | **Add Products to Price Book** | Screen | On a price book, add every active product it does not price yet, at one percentage of its **List Price**; products it already prices keep their price |
 | **Schedule Follow-up** | Screen | Create the next follow-up task on a lead, already linked to it and owned by the right user |
 | **Enroll Members in Campaign** | Screen | Bulk-enroll eligible leads or contacts into this campaign, skipping the already-enrolled and the opted-out |

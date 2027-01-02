@@ -124,6 +124,11 @@ and submit it again. Approving the quote's subtotal also covers the
 opportunity's excess: accepting it closes the opportunity as won without a new
 Large Deal Approval.
 
+**If you cannot open the quote's opportunity**, a change you make on the quote,
+and your **Submit for Review** and **Mark Presented**, are judged as if the
+opportunity had no approved amount. A large quote then needs its own approval,
+and **Print Quote** may be hidden until it has it.
+
 ### Settled quotes
 
 An **Accepted**, **Rejected** or **Expired** quote is settled. It shows no
@@ -133,9 +138,29 @@ back to **Draft**, where its fields and lines can be edited again.
 
 ## Printing a quote
 
-**Print Quote**, on the quote and in the quote list's row menu, prints the quote
+**Print Quote**, on the quote and, from the quote list, in the ⋯ menu of the
+side panel a row opens, prints the quote
 as a document, and your browser downloads the PDF, named after the quote.
 Nothing is filed on the quote. Anyone who can open the quote can print it.
+
+**Print Quote** is not shown while an approval holds the quote, for everyone,
+administrators included. The quote's **Print Status** says why:
+
+- *The opportunity this quote belongs to must be approved before the quote can
+  be printed.* The opportunity needs its Large Deal Approval and does not have it.
+- *This quote must be approved before it can be printed.* The quote needs its own
+  approval (see Quote approval above) and does not have it: it was never
+  approved, its approval is pending or was rejected, or it was changed beyond
+  what was approved.
+
+When neither needs approval, or both are approved, the button is there at
+every status, a **Draft** included. **Print Status** follows every change to
+the quote's price, its approval and its opportunity's approval, except a change
+made to many quotes at once (a bulk update): it leaves Print Status as it was
+until the quote is next saved on its own. A quote saved
+before this release keeps its button until its next such change, unless its
+quote approval is pending. Only the
+button is hidden.
 
 The header names the company that sells, with its tax number. In a group of
 companies that is the quote's **Seller Company**, which you can change in Edit;
@@ -209,6 +234,17 @@ A quote cannot be accepted while its account is still **Pending** or
 **Rejected** in account approval, and so the order it would create is not
 created either. Creating, revising and presenting the quote stay open; accept
 it once the approver has decided the account. The message names no account.
+
+**An opportunity has one accepted quote.** Accepting a quote is refused while
+another quote of the same opportunity is already **Accepted**, so the
+opportunity keeps one order. The message names that quote when you can open it;
+when you cannot, it says only that there is one. When the customer buys
+more after the win, or the first order was cancelled, that is a new
+opportunity: quote it there. Accepting is refused too while the opportunity is
+**Closed Lost**: reopen the opportunity first. An opportunity closed as won by
+hand, with no accepted quote yet, still takes its first acceptance, and a quote
+with no opportunity is not affected. Opportunities that already carry two
+accepted quotes keep them as they are.
 
 ## Quote auto-expiration (automatic)
 

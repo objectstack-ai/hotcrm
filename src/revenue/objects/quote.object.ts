@@ -524,6 +524,40 @@ export const Quote = ObjectSchema.create({
       description: 'The subtotal the last approval approved. A higher subtotal needs a new approval.',
     }),
 
+    // ─── Printing (hotcrm#3209) ──────────────────────────────────────────
+    //
+    // Whether Print Quote is offered, written by `quote_approval_status`
+    // (`quote.approval.hook.ts`) on every write that can change it and read by
+    // `print_quote`'s `visible` (`../actions/quote.actions.ts`). The two holds
+    // are the card's own sentences, so the record says why the button is not
+    // there. Hiding the button is what was ruled (「页面和列表上看不到打印按钮就够了」,
+    // 2026-12-30): the print door itself is not refused. A quote saved before
+    // this field existed holds no value and keeps its button until its next
+    // price, approval or opportunity change, unless its quote approval is
+    // pending.
+    print_status: Field.select({
+      label: 'Print Status',
+      group: 'pricing',
+      readonly: true,
+      options: [
+        { label: 'Can be printed', value: 'printable', color: '#00AA00' },
+        { label: 'The opportunity this quote belongs to must be approved before the quote can be printed.', value: 'opportunity_unapproved', color: '#FFA500' },
+        { label: 'This quote must be approved before it can be printed.', value: 'quote_unapproved', color: '#FFA500' },
+      ],
+      description: 'Whether Print Quote is offered on this quote. A quote whose opportunity needs its Large Deal Approval, or that needs a quote approval it does not have, is printed once that approval is granted.',
+    }),
+
+    // The quote's mirror of its opportunity's Large Deal Approval (hotcrm#3209):
+    // Yes while the opportunity is open, at or over the large-deal line and not
+    // approved. Written with Print Status, and again when the opportunity
+    // changes (`quote_print_status_sync`, `../flows/`).
+    opportunity_needs_approval: Field.boolean({
+      label: 'Opportunity Awaiting Approval',
+      group: 'pricing',
+      readonly: true,
+      description: "Yes while the quote's opportunity needs its Large Deal Approval and does not have it yet.",
+    }),
+
     // Who submitted the quote for approval: a sales manager's quote goes to
     // their direct manager.
     submitted_by: Field.lookup('sys_user', {
