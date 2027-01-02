@@ -383,7 +383,7 @@ describe('each door is offered only to a caller who holds the right it exercises
   };
   const offered = async (actionName: string, persona: string, record: Rec): Promise<boolean> => {
     const result = ExpressionEngine.evaluate<boolean>(actionNamed(actionName).visible, {
-      user: { id: who[persona]!.id, positions: [persona] },
+      user: { id: who[persona]!.id, positions: persona === 'admin' ? [] : [`crm_${persona}`] },
       record,
       permissions: (await permissionsOf(persona)) as never,
     });
@@ -401,8 +401,29 @@ describe('each door is offered only to a caller who holds the right it exercises
     for (const persona of REFUSED) expect(await offered(name, persona, record), `${name} offered to ${persona}`).toBe(false);
   });
 
-  it.each(DOORS)('%s is offered to marketing_user and the admin', async (name, record) => {
-    for (const persona of ALLOWED) expect(await offered(name, persona, record), `${name} hidden from ${persona}`).toBe(true);
+  // Since #3303 Add to Campaign, on a lead and on a contact, is offered to the
+  // marketing positions only: the Marketing app is hidden, and an administrator
+  // is not handed a campaign to pick. The campaign's own two doors are not.
+  const MARKETING_ONLY = ['create_campaign', 'add_contact_to_campaign'];
+
+  it.each(DOORS)('%s is offered to marketing_user, and to the admin unless it is Add to Campaign (#3303)', async (name, record) => {
+    for (const persona of ALLOWED) {
+      const want = persona !== 'admin' || !MARKETING_ONLY.includes(name);
+      expect(await offered(name, persona, record), `${name} for ${persona}`).toBe(want);
+    }
+  });
+
+  it.each(MARKETING_ONLY)('%s is offered to each of the three marketing positions, held beside another', async (name) => {
+    const permissions = (await permissionsOf('marketing_user')) as never;
+    for (const [positions, want] of [
+      [['crm_marketing_user'], true], [['crm_sales_rep', 'crm_marketing_manager'], true], [['crm_marketing_director'], true],
+      [['crm_sales_rep'], false], [[], false],
+    ] as const) {
+      const result = ExpressionEngine.evaluate<boolean>(actionNamed(name).visible, {
+        user: { id: 'x', positions: [...positions] }, record: { email_opt_out: false }, permissions,
+      }) as Rec;
+      expect({ positions, ok: result.ok, value: result.value }).toEqual({ positions, ok: true, value: want });
+    }
   });
 });
 

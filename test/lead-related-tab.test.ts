@@ -43,11 +43,12 @@ const leadPages = pages.filter((p) => p.object === 'crm_lead');
 const LISTS: Array<[string, string]> = [
   ['crm_task', 'related_to_lead'],
   ['crm_event', 'related_to_lead'],
-  ['crm_campaign_member', 'crm_lead'],
 ];
 const fk = (object: string, field: string): AnyRec => byName(object).fields?.[field] ?? {};
 
-describe('the lead record lists its tasks, events and campaign memberships', () => {
+// Campaign memberships were the third list until the Marketing app was hidden
+// (#3303, `hidden-apps.test.ts`).
+describe('the lead record lists its tasks and events', () => {
   it('authors no record page at all: the default page derives the lists (#2740)', () => {
     expect(leadPages.map((p) => p.name)).toEqual([]);
   });
