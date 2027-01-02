@@ -135,7 +135,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           approval: { message: 'Un contrato pasa a Pendiente de firma solo cuando su aprobación se aprueba. Envíelo a aprobación.' },
           activate: { message: 'Un contrato se activa subiendo su copia firmada, una vez aprobado y en Pendiente de firma.' },
           reason_field: { message: 'Solo un administrador fija el estado a mano, con Fijar estado y un motivo.' },
-          terminate: { message: 'Un contrato activado solo se rescinde mediante una aprobación: elija Rescindir e indique el motivo. El contrato termina cuando se aprueba la orden de cambio que se crea.' },
+          terminate: { message: 'Un contrato activado solo se rescinde mediante una aprobación: elija Rescindir e indique el motivo. El contrato termina cuando se aprueba la orden de cambio que se crea. Si no ve ese botón, pídaselo al propietario del contrato o a un gerente de ventas.' },
           termination_reason: { message: 'El motivo de la rescisión lo escribe Rescindir y no se edita después.' },
           locked: { message: 'Un representante de ventas edita un contrato mientras es un Borrador. Una vez enviado, su aprobación lo decide; una vez activado, solo cambia o termina con Cambiar o Rescindir, que crean una orden de cambio para aprobar.' },
         },
