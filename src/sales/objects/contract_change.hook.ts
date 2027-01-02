@@ -22,6 +22,8 @@ import type { HookApi } from './_hook-api';
  *     Approved.
  *   - **Something changes**: a new value, Take Order Amount, a new end date
  *     or new payment terms, each different from the contract's.
+ *     A termination (hotcrm#3279) changes none of them: a new term on it is
+ *     refused, and its reason is what it carries.
  *   - **An order contract's amount is its order's**: a typed new value is
  *     refused, and Take Order Amount writes the order's current amount as the
  *     new value. A framework agreement or an Other contract has no Take Order
@@ -47,6 +49,7 @@ const contractChangeOpen: Hook = {
       status: 400,
       reasons: {
         open: { message: 'This contract already has an open change order. Wait for it to be decided or applied, or recall or void it, before you make another.' },
+        termination_terms: { message: 'A termination changes no terms. Leave the new value, Take Order Amount, the new end date and the new payment terms empty.' },
         nothing: { message: 'A change order changes the value, the end date or the payment terms. Give at least one new term that differs from the contract.' },
         order_value: { message: "An order contract's value is its order's amount: choose Take Order Amount instead of typing a value." },
         not_order: { message: 'Take Order Amount applies to an order contract only. Type the new value instead.' },
@@ -124,6 +127,12 @@ const contractChangeOpen: Hook = {
     const oldEnd = blank(contract.end_date) ? null : String(contract.end_date).slice(0, 10);
     const oldTerms = blank(contract.payment_terms) ? null : String(contract.payment_terms);
     const fromOrder = input.from_order === true;
+    const termination = input.kind === 'termination';
+    if (blank(input.kind)) input.kind = 'terms';
+
+    if (termination && (fromOrder || !blank(input.new_value) || !blank(input.new_end_date) || !blank(input.new_payment_terms))) {
+      throw invalid('A termination changes no terms. Leave the new value, Take Order Amount, the new end date and the new payment terms empty.', 'termination_terms');
+    }
 
     if (form === 'order') {
       if (!blank(input.new_value)) {
@@ -142,7 +151,7 @@ const contractChangeOpen: Hook = {
     const valueMoves = !blank(input.new_value) && Number(input.new_value) !== oldValue;
     const endMoves = newEnd !== null && newEnd !== oldEnd;
     const termsMove = newTerms !== null && newTerms !== oldTerms;
-    if (!valueMoves && !endMoves && !termsMove) {
+    if (!termination && !valueMoves && !endMoves && !termsMove) {
       throw invalid('A change order changes the value, the end date or the payment terms. Give at least one new term that differs from the contract.', 'nothing');
     }
 
@@ -170,6 +179,8 @@ const contractChangeOpen: Hook = {
  *     contract in the same save). An order contract's order must still hold
  *     the amount that was approved; when it moved, the change order is
  *     voided and a new one made.
+ *     A termination applies on its approval, without the agreement; the same
+ *     people may attach a signed one to it afterwards, once (hotcrm#3279).
  *   - **Void** an Approved change order whose agreement was never uploaded —
  *     its submitter or a sales manager.
  *
@@ -188,6 +199,7 @@ const contractChangeProgress: Hook = {
       status: 409,
       reasons: {
         not_approved: { message: 'Upload the supplementary agreement once the change order is approved, not before.' },
+        attached: { message: 'This change order already has its supplementary agreement, and it is not replaced.' },
         order_moved: { message: "The order's amount has changed since this change order was approved. Void it and make a new change order with Take Order Amount." },
       },
     },
@@ -259,7 +271,17 @@ const contractChangeProgress: Hook = {
       }
     }
 
+    // A change order saved before the kind existed is a change of terms.
+    const kindOf = (v: unknown): string => (blank(v) ? 'terms' : String(v));
+    const termination = kindOf(prev.kind) === 'termination';
+    if ('kind' in input && kindOf(input.kind) !== kindOf(prev.kind)) {
+      throw refuse('A change order keeps the terms it was made with. Recall, reject or void it, and make a new one.', 'RECORD_LOCKED', 409);
+    }
+
     const asked = 'status' in input && !blank(input.status) ? String(input.status) : '';
+    if (termination && was === 'applied' && !blank(prev.amendment) && 'amendment' in input && !same(input.amendment, prev.amendment)) {
+      throw Object.assign(refuse('This change order already has its supplementary agreement, and it is not replaced.', 'RECORD_LOCKED', 409), { reason: 'attached' });
+    }
     const uploading = 'amendment' in input && !blank(input.amendment) && !same(input.amendment, prev.amendment);
 
     if (asked !== '' && asked !== was) {
@@ -276,7 +298,8 @@ const contractChangeProgress: Hook = {
     }
 
     if (!uploading) return;
-    if (was !== 'approved') {
+    const attaching = termination && was === 'applied';
+    if (was !== 'approved' && !attaching) {
       throw Object.assign(refuse('Upload the supplementary agreement once the change order is approved, not before.', 'RECORD_LOCKED', 409), { reason: 'not_approved' });
     }
     const api = ctx.api as HookApi | undefined;
@@ -287,6 +310,7 @@ const contractChangeProgress: Hook = {
     if (!submitter && !owner && !manager && !admin) {
       throw Object.assign(refuse("Only the submitter, the contract's owner, a sales manager or an administrator can upload the supplementary agreement.", 'FORBIDDEN', 403), { reason: 'upload' });
     }
+    if (attaching) return; // Already applied: the file is a record and moves nothing.
     // An order contract takes its order's amount: the amount approved must
     // still be the order's, or the contract would take an amount nobody approved.
     if (contract && prev.from_order === true && !same(contract.linked_order_amount ?? 0, prev.new_value ?? 0)) {
@@ -323,6 +347,14 @@ const contractChangeProgress: Hook = {
  *     as a Change does, the fields' history records each value before and
  *     after, and the module's floor judges the contract's write too. A
  *     refusal there refuses the upload.
+ *   - **A termination** (hotcrm#3279): the approval flow moves it from Approved
+ *     to Applied itself, and that save writes Terminated and the reason on the
+ *     contract (`contract_approval_status` accepts it from here alone, by the
+ *     Approved termination it finds, and stamps the day). A contract that is
+ *     no longer Activated is left as it is: the change order is Voided instead
+ *     and says why. How many orders are still confirmed under a framework
+ *     agreement is counted when the termination is made, as the system, since
+ *     its maker may not see them all.
  */
 const contractChangeEffect: Hook = {
   name: 'contract_change_effect',
@@ -330,7 +362,7 @@ const contractChangeEffect: Hook = {
   events: ['beforeInsert', 'beforeUpdate'],
   priority: 300,
   runAs: 'system',
-  description: "Hold a framework agreement's new value to what is invoiced, requested and received, when the change order is made and when it is applied, and write the applied change to the contract.",
+  description: "Hold a framework agreement's new value to what is invoiced, requested and received, when the change order is made and when it is applied, and write the applied change, or the approved termination, to the contract.",
   refusals: {
     VALIDATION_FAILED: {
       message: "A framework agreement's Contract Value cannot go below what was already invoiced under it ({{invoiced}}) plus what its invoice requests in flight hold ({{requested}}). Cancel or correct the invoices or the requests first, or choose a value of at least the two together.",
@@ -386,6 +418,32 @@ const contractChangeEffect: Hook = {
     const contractId = refId(pick('crm_contract'));
     if (!contractId) return;
     const contract = await api.object('crm_contract').findOne({ where: { id: contractId } });
+
+    // ── A termination: no floor and no new term, only the end.
+    if (pick('kind') === 'termination') {
+      if (!applying) {
+        if (contract && contract.contract_form === 'framework') {
+          input.open_order_count = await api.object('crm_sales_order').count({
+            where: { crm_contract: contractId, status: 'confirmed' },
+          });
+        }
+        return;
+      }
+      if (!contract || contract.status !== 'activated') {
+        input.status = 'voided';
+        input.void_reason = 'contract_not_activated';
+        input.applied_at = null;
+        input.version = null;
+        return;
+      }
+      input.applied_at = new Date().toISOString();
+      input.version = (blank(contract.version) ? 1 : Number(contract.version)) + 1;
+      await api.object('crm_contract').update(
+        { id: contractId, status: 'terminated', termination_reason: pick('reason') },
+        { where: { id: contractId } },
+      );
+      return;
+    }
     if (!contract) return;
 
     // ── The floor: a framework agreement's new value.

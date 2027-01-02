@@ -1194,7 +1194,7 @@ describe('contact_integrity', () => {
 
       // An admin terminates; only the contract_expiration flow ages one out.
       await (ending === 'terminated'
-        ? verify.hooks.run('crm_contract', 'update', { id: contract!.id, status: ending }, as(admin))
+        ? verify.hooks.run('crm_contract', 'update', { id: contract!.id, status: ending, status_change_reason: 'Ended.' }, as(admin))
         : systemUpdate(verify, 'crm_contract', { id: contract!.id, status: ending }));
       const err = await deleteContact(contact).then(() => null, (e: Error & Rec) => e);
       expect(err, `the contact was deleted while its ${ending} contract still named it`).toBeTruthy();

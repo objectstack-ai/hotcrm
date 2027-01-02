@@ -13,13 +13,17 @@ type Flow = Automation.Flow;
  * organization is told which contract changed and its version, with a link
  * to the change order, where the values before and after stand side by side.
  *
+ * A termination sends none (hotcrm#3279): the notice says to check the plan
+ * against the contract's new terms, and a termination has none.
+ *
  * Inbox only, as the other Accounts Receivable notices (hotcrm#3060,
  * hotcrm#3077). `runAs: 'system'`: the person who uploads the agreement is not
  * one who reads the position roster. It reads the contract for its label and
  * writes nothing but the notice.
  */
 export const CONTRACT_CHANGE_APPLIED_NOW = P`has(record.status) && record.status == "applied"
-  && (!has(previous.status) || previous.status != "applied")`;
+  && (!has(previous.status) || previous.status != "applied")
+  && !(has(record.kind) && record.kind == "termination")`;
 
 export const ContractChangeAppliedNoticeFlow: Flow = {
   name: 'contract_change_applied_notice',

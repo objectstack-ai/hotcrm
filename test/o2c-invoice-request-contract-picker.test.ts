@@ -86,7 +86,8 @@ const contractOn = async (account: Rec, status: string): Promise<string> => {
     status: seeded, ...(seeded === 'activated' ? { signed_copy: await committedFile(verify, rep.id) } : {}), owner_id: rep.id,
   }]);
   const id = String(c!.id);
-  if (seeded !== status) await systemUpdate(verify, 'crm_contract', { id, status });
+  // At the driver: only an approved termination ends an Activated contract (hotcrm#3279).
+  if (seeded !== status) await verify.kernel.getService<Rec>('objectql').getDriverForObject('crm_contract').update('crm_contract', id, { status });
   expect((await row('crm_contract', id)).status).toBe(status);
   return id;
 };

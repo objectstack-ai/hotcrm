@@ -294,10 +294,13 @@ describe('every refusal names a code the platform will echo (#1075)', () => {
     // lines of a save at once: the price fill's refusal (on two objects), the
     // line freeze and `quote_total_rollup`'s second look each stand in the
     // insert hook and in the update one, so four more.
+    // 178 until hotcrm#3279 added three: a contract terminated without a reason
+    // (`contract_approval_status`), and on a change order its kind changed and
+    // its attached agreement replaced (`contract_change_progress`): 181.
     // The number is hand-maintained on purpose: a new refusal has to be a
     // deliberate edit here, so a guard that quietly stopped being swept cannot
     // hide behind a count that follows it.
-    expect(sites).toHaveLength(178);
+    expect(sites).toHaveLength(181);
   });
 
   it('uses only members of the platform ErrorCode enum', () => {

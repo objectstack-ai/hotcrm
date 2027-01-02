@@ -86,6 +86,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
         message: "变更单用于变更已激活的合同。这份合同未激活。",
         reasons: {
           open: { message: "这份合同已有一张未完结的变更单。请等它审批完或生效，或先撤回、作废它，再新建。" },
+          termination_terms: { message: '终止不变更任何条款。请把新金额、取订单金额、新结束日期和新付款条款留空。' },
           nothing: { message: "变更单要变更金额、结束日期或付款条款。请至少给出一项与合同不同的新条款。" },
           order_value: { message: "订单合同的金额就是订单金额：请选择“取订单金额”，不要手工填写金额。" },
           not_order: { message: "“取订单金额”只适用于订单合同。请直接填写新金额。" },
@@ -100,6 +101,7 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
         message: "变更单保持提交时的条款不变。请撤回、驳回或作废它，再新建一张。",
         reasons: {
           not_approved: { message: "变更单审批通过后才能上传补充协议。" },
+          attached: { message: '这张变更单已有补充协议，不能替换。' },
           order_moved: { message: "这张变更单审批通过后，订单金额又变了。请作废它，用“取订单金额”新建一张变更单。" },
         },
       },
@@ -132,10 +134,15 @@ export const hooks: NonNullable<TranslationData['hooks']> = {
           approval: { message: '只有审批通过后，合同才会进入待签署。请提交审批。' },
           activate: { message: '审批通过、合同处于待签署后，上传签署副本即可激活合同。' },
           reason_field: { message: '只有管理员可以手工设置状态，需使用“设置状态”并填写原因。' },
-          locked: { message: '销售代表只能在合同是草稿时编辑它。提交后由审批决定；激活后请用“变更”生成变更单提交审批，你也可以终止它。' },
+          terminate: { message: '已激活的合同只能经审批终止：请点击“终止”并填写原因。生成的变更单审批通过后，合同即终止。' },
+          termination_reason: { message: '终止原因由“终止”写入，之后不能修改。' },
+          locked: { message: '销售代表只能在合同是草稿时编辑它。提交后由审批决定；激活后只能用“变更”或“终止”，两者都会生成变更单提交审批。' },
         },
       },
-      VALIDATION_FAILED: { message: '请填写手工设置状态的原因。' },
+      VALIDATION_FAILED: {
+        message: '请填写手工设置状态的原因。',
+        reasons: { termination_reason: { message: '请填写终止合同的原因。' } },
+      },
       RECORD_LOCKED: { message: '这份合同已审批通过，正在等待签署，条款已锁定。如需修改，请先退回草稿，再重新提交审批。' },
     },
   },

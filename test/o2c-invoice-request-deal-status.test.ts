@@ -190,7 +190,8 @@ describe('the contract\'s status on submit, with no order — invoice_request_qu
   it('an Expired or Terminated contract still submits: what was delivered may still need invoicing', async () => {
     for (const status of ['expired', 'terminated']) {
       const c = await contractOf('activated');
-      await systemUpdate(verify, 'crm_contract', { id: c.id, status });
+      // At the driver: only an approved termination ends an Activated contract (hotcrm#3279).
+      await verify.kernel.getService<Rec>('objectql').getDriverForObject('crm_contract').update('crm_contract', c.id, { status });
       const id = await request({ crm_contract: c.id });
       await submitted(await submit(id), id);
     }

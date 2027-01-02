@@ -112,7 +112,7 @@ export const Contract = ObjectSchema.create({
   ],
 
   relatedLists: [
-    { list: 'crm_contract_change', columns: ['change_number', 'status', 'version', 'old_value', 'approval_amount', 'old_end_date', 'new_end_date', 'applied_at'] },
+    { list: 'crm_contract_change', columns: ['change_number', 'kind', 'status', 'version', 'old_value', 'approval_amount', 'old_end_date', 'new_end_date', 'applied_at'] },
     { list: 'crm_sales_order', columns: ['order_number', 'name', 'status', 'order_date', 'total_price'] },
     '*',
   ],
@@ -369,6 +369,29 @@ export const Contract = ObjectSchema.create({
       description: 'Why an administrator last set the status by hand. Written by Set Status.',
     }),
     
+    // Why and when the contract was terminated (hotcrm#3279). Terminate asks
+    // for the reason; on an Activated contract it arrives with the approved
+    // change order, and an administrator's Set Status to Terminated copies its
+    // own reason here. `contract_approval_status` requires it on the move, not
+    // on the state: a contract terminated before this field has neither and
+    // keeps saving.
+    termination_reason: Field.textarea({
+      label: 'Termination Reason',
+      group: 'status',
+      maxLength: 2000,
+      trackHistory: true,
+      uiReadonly: true,
+      description: 'Why the contract was terminated. Written by Terminate.',
+    }),
+
+    terminated_on: Field.date({
+      label: 'Terminated On',
+      group: 'status',
+      format: 'short',
+      readonly: true,
+      description: 'The day the contract became Terminated.',
+    }),
+
     // Contract Terms
     contract_term_months: Field.number({
       label: 'Contract Term (Months)',

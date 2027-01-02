@@ -439,7 +439,9 @@ const contractFormAndChange: Hook = {
  *     `contract_approval` (`../flows/contract-approval.flow.ts`);
  *   - Back to Draft: Pending Signature → Draft, to change the terms and
  *     submit again;
- *   - Terminate: Draft, Pending Signature or Activated → Terminated;
+ *   - Terminate: Draft or Pending Signature → Terminated, with its reason
+ *     (`termination_reason`, hotcrm#3279). On an Activated contract the button
+ *     makes a change order instead: see below;
  *   - Pending Signature → Activated, which is what uploading the signed copy
  *     does (below); a write that says so outright, with the copy, is the
  *     same move.
@@ -457,6 +459,16 @@ const contractFormAndChange: Hook = {
  * reason is refused. Both fields keep their history, so every use is
  * recorded with who and when. It is for importing historical contracts and
  * fixing data. Nobody else writes the reason.
+ *
+ * **An Activated contract ends only through its approval (hotcrm#3279).** The
+ * move Activated → Terminated is refused to everyone — a rep, a sales manager,
+ * an automation writing as the system — unless an Approved change order of the
+ * kind Termination is open on the contract and the write is the system's, which
+ * is `contract_change_effect` applying it (`./contract_change.hook.ts`). The one
+ * other way is an administrator's Set Status with its reason, which is copied
+ * to the Termination Reason when none is given. Every move into Terminated
+ * stamps the day. The move is judged, never the state: a contract terminated
+ * before this rule saves its other edits with no reason.
  *
  * **A new contract starts as a Draft**, except an administrator's import:
  * a person who is not an administrator creating a contract in any other
@@ -489,8 +501,7 @@ const contractFormAndChange: Hook = {
  * of the positions that run contracts — `crm_sales_manager`,
  * `crm_sales_director` or an administrator's — writes a contract only while
  * it is a Draft or Pending Signature (where the terms are locked above, and
- * the signed copy and Back to Draft are what is left), plus the Terminate
- * button on an Activated one; In Approval is the approval's lock. Any other write of theirs that changes a field
+ * the signed copy and Back to Draft are what is left); In Approval is the approval's lock. Any other write of theirs that changes a field
  * is refused (`locked` below). A sales manager keeps Change on an Activated
  * contract until the change order replaces it (hotcrm#2809, #3093).
  */
@@ -509,12 +520,17 @@ const contractApprovalStatus: Hook = {
         approval: { message: 'A contract moves to Pending Signature only when its approval is approved. Submit it for approval.' },
         activate: { message: 'A contract is activated by uploading its signed copy, once its approval is approved and it is Pending Signature.' },
         reason_field: { message: 'Only an administrator sets the status by hand, with Set Status and a reason.' },
-        locked: { message: 'A sales rep edits a contract while it is a Draft. Once it is submitted, its approval decides it; once it is activated, you change it with Change, which makes a change order for approval, and you can terminate it.' },
+        terminate: { message: 'An activated contract is terminated only through an approval: choose Terminate and give the reason. The contract ends once the change order it makes is approved.' },
+        termination_reason: { message: 'The termination reason is written by Terminate, and is not edited afterwards.' },
+        locked: { message: 'A sales rep edits a contract while it is a Draft. Once it is submitted, its approval decides it; once it is activated, it changes or ends only with Change or Terminate, which make a change order for approval.' },
       },
     },
     VALIDATION_FAILED: {
       message: 'Give the reason for setting the status by hand.',
       status: 400,
+      reasons: {
+        termination_reason: { message: 'Give the reason for terminating the contract.' },
+      },
     },
     RECORD_LOCKED: {
       message: 'This contract is approved and waiting for signature, so its terms are locked. Send it back to Draft to change them, then submit it for approval again.',
@@ -569,6 +585,14 @@ const contractApprovalStatus: Hook = {
       throw forbid('Only an administrator sets the status by hand, with Set Status and a reason.', 'reason_field');
     }
 
+    // The termination reason travels with the move into Terminated. Compared
+    // whole, not by `same`, which reads only the first characters of a text.
+    const text = (v: unknown): string => (blank(v) ? '' : String(v).trim());
+    if (person && !admin && asked !== 'terminated' && 'termination_reason' in input
+      && text(input.termination_reason) !== text(prev.termination_reason)) {
+      throw forbid('The termination reason is written by Terminate, and is not edited afterwards.', 'termination_reason');
+    }
+
     if (ctx.event === 'beforeInsert') {
       if (person && !admin && asked !== '' && asked !== 'draft') {
         throw forbid('A new contract starts as a Draft. Submit it for approval when it is ready.', 'insert');
@@ -591,7 +615,7 @@ const contractApprovalStatus: Hook = {
       const changed = Object.keys(input).some((field) => !BOOKKEEPING.includes(field) && !same(input[field], prev[field]));
       if (changed) {
         throw forbid(
-          'A sales rep edits a contract while it is a Draft. Once it is submitted, its approval decides it; once it is activated, you change it with Change, which makes a change order for approval, and you can terminate it.',
+          'A sales rep edits a contract while it is a Draft. Once it is submitted, its approval decides it; once it is activated, it changes or ends only with Change or Terminate, which make a change order for approval.',
           'locked',
         );
       }
@@ -601,10 +625,12 @@ const contractApprovalStatus: Hook = {
     if (person && moving) {
       const button = (was === 'draft' && asked === 'in_approval')
         || (was === 'pending_signature' && (asked === 'draft' || asked === 'activated'))
-        || (asked === 'terminated' && (was === 'draft' || was === 'pending_signature' || was === 'activated'));
+        || (asked === 'terminated' && (was === 'draft' || was === 'pending_signature'));
       if (!button) {
         if (admin) {
           if (!reasonGiven) throw refuse('Give the reason for setting the status by hand.', 'VALIDATION_FAILED', 400);
+        } else if (was === 'activated' && asked === 'terminated') {
+          throw forbid('An activated contract is terminated only through an approval: choose Terminate and give the reason. The contract ends once the change order it makes is approved.', 'terminate');
         } else if (asked === 'pending_signature') {
           throw forbid('A contract moves to Pending Signature only when its approval is approved. Submit it for approval.', 'approval');
         } else if (asked === 'activated') {
@@ -613,6 +639,26 @@ const contractApprovalStatus: Hook = {
           throw forbid("A contract's status is not set by hand: Submit for Approval, Back to Draft and Terminate move it, its approval decides it, and uploading the signed copy activates it.");
         }
       }
+    }
+
+    // ── Into Terminated: with a reason, and from Activated only by the approval.
+    if (moving && asked === 'terminated') {
+      if (person) {
+        if (text(input.termination_reason) === '' && admin && reasonGiven) input.termination_reason = input.status_change_reason;
+        if (text(input.termination_reason) === '') {
+          throw Object.assign(refuse('Give the reason for terminating the contract.', 'VALIDATION_FAILED', 400), { reason: 'termination_reason' });
+        }
+      } else if (was === 'activated') {
+        const api = ctx.api as HookApi | undefined;
+        const id = typeof prev.id === 'string' ? prev.id : String(input.id ?? '');
+        const approved = api && id ? await api.object('crm_contract_change').count({
+          where: { crm_contract: id, kind: 'termination', status: 'approved' },
+        }) : 0;
+        if (approved === 0) {
+          throw forbid('An activated contract is terminated only through an approval: choose Terminate and give the reason. The contract ends once the change order it makes is approved.', 'terminate');
+        }
+      }
+      input.terminated_on = new Date().toISOString().slice(0, 10);
     }
 
     // ── Pending Signature: the terms the approval decided are locked.
@@ -901,8 +947,8 @@ const contractActivation: Hook = {
  * included. Deleting a signed contract took its record of what was agreed
  * with it, cleared Contract on a framework contract's orders and removed
  * those orders' payment-plan steps, with no status change and no warning.
- * An Activated contract is terminated first (Activated → Terminated is on the
- * status route) and a Terminated one may then be deleted; an Expired contract
+ * An Activated contract is terminated first (through its approval, or an
+ * administrator's Set Status, hotcrm#3279) and a Terminated one may then be deleted; an Expired contract
  * is final and stays on record.
  *
  * **Everyone but an administrator deletes only a Draft never submitted

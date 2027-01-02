@@ -29,9 +29,9 @@ Activation is the key transition — it triggers the account to be promoted to *
 - **Rejected** at any level, or **recalled**, it goes back to *Draft*: change it and submit it again, which opens a new approval.
 - **Approved**, it moves to *Pending Signature*, and its terms are locked: **Contract Value**, **Start Date**, **End Date**, **Contract Term (Months)**, **Payment Terms**, **Billing Frequency**, **Special Terms**, **Contract Type**, **Account**, **Primary Contact** and, in a group of companies, **Seller Company**. To change them, **Back to Draft** returns it to *Draft*, and it is approved again.
 - **Uploading the signed copy** on a *Pending Signature* contract and saving moves it to *Activated* in that same save, so the signed date, the account's promotion, the billing hand-off and the renewal and expiry sweeps run exactly as on any activation. Nothing else activates a contract, from the form or the REST API.
-- **Terminate** ends a *Draft*, *Pending Signature* or *Activated* contract.
+- **Terminate** ends a *Draft* or *Pending Signature* contract at once, with a reason. On an *Activated* contract it makes a change order, and the contract ends once that is approved: see [Manual termination](#manual-termination).
 
-Each button is offered on the status it moves from, to whoever may edit the contract. **Submit for Approval** is the button at the top of a *Draft* contract, beside **Edit**; **Back to Draft** and **Terminate** are in the **⋯** menu of the contract's header.
+Each button is offered on the status it moves from, to whoever may edit the contract (**Terminate** on an *Activated* contract: to whoever may make a change order on it). **Submit for Approval** is the button at the top of a *Draft* contract, beside **Edit**; **Back to Draft** and **Terminate** are in the **⋯** menu of the contract's header.
 
 **Who approves.** A contract goes through one or two levels:
 
@@ -49,7 +49,7 @@ The **Approval Amount** is written when the contract is submitted: an order cont
 - **Rejected** — the submitter, by the platform's *Request rejected*, with the approver's comment. A **recall** tells nobody: the submitter did it.
 - **Activated** — the submitter and everyone holding the *Accounts Receivable* position, once, with a link to the contract (the **Contract Activated Notice** flow).
 
-**An administrator's one hand entry.** **Set Status**, on the contract's record page and offered only to administrators, sets the status by hand for importing historical contracts and fixing data. It asks for the new status and a **Status Change Reason**, and a hand move without a new reason is refused. **Status** and **Status Change Reason** both keep their history, so every use is recorded with who and when. The status route still holds: *Expired* and *Terminated* stay final, and nobody creates a contract *In Approval*. Anyone else creating a contract creates a *Draft*.
+**An administrator's one hand entry.** **Set Status**, on the contract's record page and offered only to administrators, sets the status by hand for importing historical contracts and fixing data. It asks for the new status and a **Status Change Reason**, and a hand move without a new reason is refused. **Status** and **Status Change Reason** both keep their history, so every use is recorded with who and when. The status route still holds: *Expired* and *Terminated* stay final, and nobody creates a contract *In Approval*. Anyone else creating a contract creates a *Draft*. Set to *Terminated*, the contract takes the reason as its **Termination Reason** too.
 
 **At the upgrade.** A contract left in the old *Internal Review* status is not waiting on anyone. `scripts/backfill-contract-in-approval.ts` returns each one to *Draft*, with a reason, so its owner submits it for approval; without the script, an administrator does the same with **Set Status**.
 
@@ -117,6 +117,8 @@ A **Change Order** changes an activated contract's **Contract Value**, **End Dat
 **Approve first, then sign.** Once approved, the submitter is told to get the supplementary agreement signed by both sides and to upload it as the change order's **Supplementary Agreement**. That upload applies the change: the contract takes the new values, the change order becomes *Applied*, and Accounts Receivable is told. Until the upload the contract still shows its old values. The submitter, the contract's owner, a sales manager or an administrator may upload it. For an order contract, the order must still hold the amount that was approved; if it has changed since, void the change order and make a new one.
 
 **Rejected, recalled, voided.** A rejected change order tells the submitter why; a recalled one tells nobody. An approved change order whose agreement was never uploaded can be voided by its submitter or a sales manager, with **Void** in the change order's **⋯** menu. In each case the contract is unchanged and the change order stays on record; make a new one if the change is still needed.
+
+**Kind.** A change order is a **Change of Terms** or a **Termination**. What this section says about new terms and the supplementary agreement is a change of terms; a termination takes the same approval and then ends the contract ([Manual termination](#manual-termination)). One made before the kind existed is a change of terms, and its Kind is empty.
 
 **Versions.** A signed contract is version 1. Each change order that takes effect is one more version: the contract's **Version** shows the current one, and each applied change order records its version, before and after, reason, approvers (**Approved By (Level 1)**, **Approved By (Sales Director)**) and the agreement.
 
@@ -277,10 +279,23 @@ On a deployment without scheduled work none of this happens: no renewal task, no
 
 Two bounds worth knowing: the sweep looks 120 days ahead at most, so **Renewal Notice (Days)** accepts at most 120 and a save asking for more is refused (a contract that already held a longer window keeps it, and is reminded at 120 days out); and it takes at most 500 contracts per run.
 
-### Manual termination
-Terminating a contract is **Terminate**, in the **⋯** menu, which changes its status to *Terminated*, and two things about that change are worth knowing.
+### Manual termination [#manual-termination]
+Terminating a contract is **Terminate**, in the **⋯** menu. It always asks for a reason, kept on the contract as **Termination Reason** beside the day, **Terminated On**.
 
-**Who may make it.** Terminate is offered to whoever may edit the contract: the **Sales Rep** of its account, a **Sales Manager** and an administrator. A rep terminates their contracts at any status before *Expired* — a *Draft*, a *Pending Signature* or an *Activated* one; see *What a sales rep does with a contract* under Sharing below.
+**Before it is active** (*Draft*, *Pending Signature*) the contract is *Terminated* at once. A contract *In Approval* is recalled first. Without a reason the change is refused, `400 VALIDATION_FAILED`.
+
+**Once it is activated, it ends through an approval.** Terminate makes a [change order](#change-orders) of the kind **Termination** and submits it. It takes the same two levels, on the contract's value, so over 500,000, or on a framework agreement with no ceiling, the **Sales Director** decides too; nobody approves their own. A contract has one open change order at a time, a termination included.
+
+- While it is decided the contract stays *Activated*. The change order shows the approvers what is still open: **Unpaid on the Contract** and **Uninvoiced on the Contract** as they stand now (with [Order to Cash](/docs/order-to-cash/invoices-and-payments#unpaid-and-uninvoiced) in use), and for a framework agreement the **Confirmed Orders** not completed when it was submitted. They inform; they block nothing.
+- Approved, the contract is *Terminated* at once and the change order *Applied*. It waits for no supplementary agreement; a signed one can be attached to the change order afterwards, once. Accounts Receivable is not sent a notice.
+- Rejected or recalled, the contract stays *Activated*.
+- If the contract expires while it waits, it stays *Expired*. An approval then changes nothing: the change order is *Voided*, and **Why Nothing Changed** says so.
+
+**There is no other way.** Setting an *Activated* contract to *Terminated* through the API or an import is refused for everyone, `403 FORBIDDEN`: *"An activated contract is terminated only through an approval: choose Terminate and give the reason. The contract ends once the change order it makes is approved."* The exception is an administrator's **Set Status**, with its reason.
+
+**After it**, the contract gets no renewal task and no renewal opportunity. Any already created stay, for you to close. A contract terminated before this rule needs no reason and is edited as before.
+
+**Who may make it.** On a *Draft* or *Pending Signature* contract, whoever may edit it: the **Sales Rep** of its account, a **Sales Manager** and an administrator. On an *Activated* one, whoever may make a change order on it: the contract's owner, a **Sales Manager** or an administrator; see *What a sales rep does with a contract* under Sharing below.
 
 **And it is final.** An edit that moves a terminated contract to any other status is refused, and the contract stays *Terminated* — see *The status progression is a gate* below; a replacement is a new contract. The rest of the contract stays editable: a change to its notes, its terms or its primary contact saves as long as the status is left as it is.
 
@@ -317,7 +332,7 @@ Reading is one door; editing is two:
 
 ### What a sales rep does with a contract [#what-a-sales-rep-does-with-a-contract]
 
-A rep's edit follows the contract's status. On a *Draft* a rep writes anything a draft allows, and submits it. *In Approval* is held by its approval. On a *Pending Signature* contract the terms are locked for everyone; a rep uploads the signed copy, which activates it, or sends it back to *Draft*. On an *Activated* contract a rep terminates it, or, on a contract the rep owns, uses **Change** to make a change order for approval; any other edit of the rep's is refused, `403 FORBIDDEN`: *"A sales rep edits a contract while it is a Draft. Once it is submitted, its approval decides it; once it is activated, you change it with Change, which makes a change order for approval, and you can terminate it."* *Expired* and *Terminated* are final. Which people count as a rep here is decided by position: anyone who holds none of the Sales Manager, Sales Director or administrator positions.
+A rep's edit follows the contract's status. On a *Draft* a rep writes anything a draft allows, and submits it. *In Approval* is held by its approval. On a *Pending Signature* contract the terms are locked for everyone; a rep uploads the signed copy, which activates it, or sends it back to *Draft*. On an *Activated* contract the rep owns, the rep uses **Change** or **Terminate**, and each makes a change order for approval; any other edit of the rep's is refused, `403 FORBIDDEN`: *"A sales rep edits a contract while it is a Draft. Once it is submitted, its approval decides it; once it is activated, it changes or ends only with Change or Terminate, which make a change order for approval."* *Expired* and *Terminated* are final. Which people count as a rep here is decided by position: anyone who holds none of the Sales Manager, Sales Director or administrator positions.
 
 ### Who can edit which contract
 
@@ -354,7 +369,7 @@ The first four filter nothing, so **every contract you can see appears in all fo
 
 - ✅ **You draft your contracts.** On an account you own, create a framework agreement or another contract with **New**, fill it in while it is a *Draft*, and **Submit for Approval**; an account Pending or Rejected in account approval gets no contract. An order contract is still drafted with **Draft Contract** on the order — a *Draft* contract carrying the order's name, account, primary contact, related opportunity, owner, payment terms and total, on a 12-month term starting today, typed *Subscription* (see [Orders](/docs/sales/orders#drafting-the-contract-from-an-order)); its value follows the order and is not typed. The type, the term and the dates are placeholders: complete them and submit it for approval. Where an administrator has switched the **Accepted Quote Drafts a Contract** flow on, marking the quote **Accepted** drafts it instead, as every acceptance did before this release.
 - ✅ **The opportunity link is copied off the quote, not pre-filled on a form you are typing into** — so there is nothing on it for you to keep or lose. Nor does the manual route pre-fill it: when a contract is created by hand, the opportunity is picked by hand, and the only help the picker gives is that it lists the deals of the account already chosen on the contract. Nothing reads that link for reporting today — HotCRM ships no contract report or dashboard at all.
-- ✅ **Once you submit it, the approval decides it.** Contracts follow the account: every account you can see — your own, and the ones a territory or team rule shares with you — shows you its contracts, renewals included. A submitted contract cannot be edited while it waits; once it is approved, upload the signed copy and it activates. An activated contract is changed by your **Sales Manager**, and you can terminate it. A *Draft* you never submitted you may delete; once submitted, terminate it instead.
+- ✅ **Once you submit it, the approval decides it.** Contracts follow the account: every account you can see — your own, and the ones a territory or team rule shares with you — shows you its contracts, renewals included. A submitted contract cannot be edited while it waits; once it is approved, upload the signed copy and it activates. An activated contract you own you change or end with **Change** and **Terminate**, each through an approval; on another's, your **Sales Manager** does. A *Draft* you never submitted you may delete; once submitted, terminate it instead.
 
 ## Tips for admins
 
