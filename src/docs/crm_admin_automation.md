@@ -16,6 +16,7 @@ sources:
   - flow:quote_expiration
   - flow:case_sla_monitor
   - flow:case_escalation
+  - flow:billing_owner_fill
   - flow:contract_renewal
   - flow:contract_expiration
 ---
@@ -47,13 +48,14 @@ redeploy. These are the values an admin most often revisits:
 | Quote default validity | **30 days** | `quote-generation.flow.ts` |
 | Quote auto-expiration sweep | daily **01:00** (scheduled work only) | `quote-expiration.flow.ts` |
 | Case SLA breach sweep | **hourly** (scheduled work only) | `case-sla-monitor.flow.ts` |
+| Missing owners on payment plans, invoice requests, invoices and payments | **hourly**, the owner of the order, else of the contract, else of the account (scheduled work only) | `billing-owner-fill.flow.ts` |
 | Critical-case auto-escalation | priority = **Critical** | `case-escalation.flow.ts` |
 | Contract renewal reminder | each contract's **Renewal Notice Days** (at most **120 days**), swept daily **08:00** (scheduled work only) | `contract-renewal.flow.ts` |
 | Contract auto-expiration | past **end date**, swept daily **00:00** (scheduled work only) | `contract-expiration.flow.ts` |
 
 ## Scheduled work runs unless you switch it off
 
-The six rows marked *scheduled work only* are scheduled flows. Since ObjectStack
+The seven rows marked *scheduled work only* are scheduled flows. Since ObjectStack
 19.1.0 a deployment runs them whenever `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` is
 unset; before 19.1.0, unset meant off. It is set on the server by whoever runs
 it, not in **Setup**. Setting it to `false` (`0`, `off` and `no` also count)
@@ -61,7 +63,7 @@ turns them all off, and any other value, an empty one included, also reads as
 off and is reported as mistyped; `os doctor` prints the effective value. With
 it off, each flow logs at start that it declares a `schedule` trigger but is
 NOT bound, and nothing sweeps: no quote or contract expires on its own, no SLA
-breach is flagged, and no stalled-deal, renewal or account-approval reminder
+breach is flagged, no billing record gets its missing owner, and no stalled-deal, renewal or account-approval reminder
 goes out. If you are upgrading a deployment that never set the variable, these
 sweeps start after the upgrade and write records and send notifications: set it
 to `false` before upgrading to keep them off. The times above are what runs

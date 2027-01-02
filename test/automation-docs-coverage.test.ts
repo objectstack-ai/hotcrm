@@ -290,6 +290,7 @@ const ROW_LABEL: Record<string, Record<'zh-Hans' | 'zh-Hant', string>> = {
   sales_order_owner_follow: { 'zh-Hans': '订单负责人同步到相关记录', 'zh-Hant': '訂單負責人同步到相關紀錄' },
   contract_owner_follow: { 'zh-Hans': '合同负责人同步到相关记录', 'zh-Hant': '合約負責人同步到相關紀錄' },
   account_owner_follow: { 'zh-Hans': '客户负责人同步到发票和回款', 'zh-Hant': '客戶負責人同步到發票和回款' },
+  billing_owner_fill: { 'zh-Hans': '为没有负责人的回款和发票记录补上负责人', 'zh-Hant': '為沒有負責人的回款和發票紀錄補上負責人' },
   sales_order_confirmed_plan_step: { 'zh-Hans': '确认的订单生成回款计划', 'zh-Hant': '確認的訂單產生回款計劃' },
   sales_order_amount_plan_step: { 'zh-Hans': '回款计划跟随订单金额', 'zh-Hant': '回款計劃跟隨訂單金額' },
   contract_value_plan_step: { 'zh-Hans': '回款计划跟随合同金额', 'zh-Hant': '回款計劃跟隨合約金額' },

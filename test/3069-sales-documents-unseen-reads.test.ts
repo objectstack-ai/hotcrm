@@ -16,7 +16,7 @@ let verify: VerifyStack;
 let ann: Person;
 let bob: Person;
 let receivable: Person;
-const { one, row, send, account, contact, document, force, letters, share } = salesDocuments(() => verify);
+const { one, row, send, account, document, force, letters, share } = salesDocuments(() => verify);
 const FRAMEWORK = { contract_form: 'framework', payment_terms: 'net_30' };
 
 beforeAll(async () => {

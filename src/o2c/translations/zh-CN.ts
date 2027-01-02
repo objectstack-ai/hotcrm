@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import type { TranslationData } from '@objectstack/spec/system';
+import { OWNER_FILL_LIMIT } from '../flows/billing-owner-fill.flow';
 import { sellerCompanyRefusals } from '../../sales/translations/zh-CN/seller-company';
 
 /**
@@ -1417,6 +1418,11 @@ export const zhCN: TranslationData = {
   // Record Payment's screens (hotcrm#2947); the step names are in
   // `./flow-steps.ts`.
   flows: {
+    billing_owner_fill: {
+      refusals: {
+        end_truncated: { message: `本次运行读取了 ${OWNER_FILL_LIMIT} 条同一种没有负责人的记录，这是一次运行可读的上限，可能还有剩余。一小时后的下一次运行会继续处理。如果每次都这样结束，说明有记录被拒绝：在本次运行的步骤里查看是哪些，先改正它们。` },
+      },
+    },
     // The red reversal request's approval step names, and Request Red Reversal's refusals (hotcrm#3059).
     invoice_reversal_approval: {
       approvals: {

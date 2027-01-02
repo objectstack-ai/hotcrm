@@ -4,7 +4,7 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { bootStackOnce, type VerifyStack } from '@objectstack/verify';
 import artifact from '../objectstack.config';
 import { INVOICE_KIND } from './helpers/invoice-kind';
-import { bootOptions, seedClaimSettled, signUpPerson, type Person } from './helpers/verify-stack';
+import { bootOptions, runScheduledFlow, seedClaimSettled, signUpPerson, type Person } from './helpers/verify-stack';
 import { BILLING, billed, billingDocuments, type BillingSet } from './helpers/billing-documents';
 import type { Rec } from './helpers/sales-documents';
 
@@ -108,6 +108,18 @@ it('what may be deleted, in one\'s own company alone', async () => {
   const [theirs, ours] = [await billedOrder(customer, eastRep), await billedOrder(customer, southRep)];
   expect([await billingReach(manager, theirs.set, 'D'), await billingReach(finance, theirs.set, 'D')]).toEqual([['-', '-', '-', '-'], ['-', '-', '-', '-']]);
   expect([await billingReach(manager, ours.set, 'D'), await billingReach(finance, ours.set, 'D')]).toEqual([['-', '-', '-', 'D'], ['-', 'D', '-', '-']]);
+}, 60_000);
+
+it('a row nobody owns gets its order\'s owner from billing_owner_fill, and stays in its company', async () => {
+  const { order, set } = await billedOrder(customer, southRep);
+  for (const object of BILLING) await force(object, set[object], { owner_id: null });
+  // An owner of the other company, so a company taken from the owner would show.
+  await force('crm_sales_order', order, { owner_id: eastRep.id });
+  await runScheduledFlow(verify, 'billing_owner_fill');
+  for (const object of BILLING) {
+    const stored = await row(object, set[object]);
+    expect([stored?.owner_id, stored?.owning_company_id], object).toEqual([eastRep.id, SOUTH]);
+  }
 }, 60_000);
 
 describe('an invoice or a payment with no document, on East\'s customer (record 8284547557)', () => {

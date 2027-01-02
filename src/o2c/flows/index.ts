@@ -33,3 +33,5 @@ export { InvoiceReversalRegisteredNoticeFlow } from './invoice-reversal-register
 export { ContractValuePlanStepFlow } from './contract-value-plan-step.flow';
 /** The rows of an order, a contract and a customer follow its owner (hotcrm#3069). */
 export { SalesOrderOwnerFollowFlow, ContractOwnerFollowFlow, AccountOwnerFollowFlow } from './owner-follows-source.flow';
+/** Hourly, those of the four that nobody owns get the owner of their order, contract or customer (hotcrm#3069). */
+export { BillingOwnerFillFlow } from './billing-owner-fill.flow';

@@ -278,6 +278,10 @@ const RUNTIME_TEST_FILES = [
   // system write, translated for a zh-CN caller; an edit that keeps the person
   // and an External attendee are not refused.
   'event-attendee-unique.test.ts',
+  // #3069 — `billing_owner_fill`: plan steps, requests, invoices and payments
+  // nobody owns get the owner of their order, contract or customer, run as the
+  // schedule runs it; an owner that is there is kept, and a re-run is a no-op.
+  '3069-billing-owner-fill.test.ts',
   // #2945 — `won_net_amount_backfill`: deals won before the release take their
   // accepted quote's net once, run as the schedule runs it; a deal with two
   // accepted quotes and an open deal are left alone, and a re-run is a no-op.

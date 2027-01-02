@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import type { TranslationData } from '@objectstack/spec/system';
+import { OWNER_FILL_LIMIT } from '../flows/billing-owner-fill.flow';
 import { sellerCompanyRefusals } from '../../sales/translations/es-ES/seller-company';
 
 /**
@@ -1417,6 +1418,11 @@ export const esES: TranslationData = {
   // Record Payment's screens (hotcrm#2947); the step names are in
   // `./flow-steps.ts`.
   flows: {
+    billing_owner_fill: {
+      refusals: {
+        end_truncated: { message: `Esta ejecución leyó ${OWNER_FILL_LIMIT} registros de un mismo tipo sin propietario, el máximo que lee una ejecución, así que pueden quedar otros. La siguiente, dentro de una hora, sigue con ellos. Si todas terminan así, los pasos de la ejecución muestran los registros rechazados: corríjalos primero.` },
+      },
+    },
     // The red reversal request's approval step names, and Request Red Reversal's refusals (hotcrm#3059).
     invoice_reversal_approval: {
       approvals: {

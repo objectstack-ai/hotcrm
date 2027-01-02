@@ -544,6 +544,30 @@ A scheduled run carries no user, so its write is the system's, as a seed's is.
 What it does not change: a past period's forecast snapshot, which copied the
 old amount (the current period recomputes on its own run).
 
+### 3.9 Billing records without an owner (#3069)
+
+Payment plan steps, invoice requests, invoices and payments belong to the owner
+of their order, else of their contract, else of their account. A row stored
+without an owner, such as the plan step 7.2 or earlier wrote for a confirmed
+order, gets that owner from the packaged flow **Fill In Missing Owners on
+Billing Records** (`billing_owner_fill`), every hour and switched on. Nothing
+is to be done by hand where scheduled work runs (§3.8, step 1).
+
+It writes `owner_id` and nothing else, on rows whose owner is empty. A row none
+of whose documents has an owner is not read until one has. A row that breaks a
+rule of today keeps no owner, and the run history names it and the rule.
+
+**No silent cut-off.** One run reads at most 5,000 rows of each object
+(`OWNER_FILL_LIMIT`) and ends *refused* when it read that many of one. Filled
+rows are not read again, so the next run goes on with the rest. Only 5,000 or
+more rows of one object that are refused every time could hold the others back:
+correct those the run names first.
+
+**Isolated tenancy.** As in §3.8, a scheduled flow that names no organization
+is not armed there. Copy the flow once per organization and set its start
+node's `organization`, and leave the copies on; or use **Change Owner** on the
+order, to a colleague and back, which its records follow.
+
 ## 4. Seed-data staleness — the #1 HotCRM pitfall
 
 Stale seed data is the most common cause of "Studio shows a red

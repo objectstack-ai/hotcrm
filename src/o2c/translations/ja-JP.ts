@@ -1,6 +1,7 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
 import type { TranslationData } from '@objectstack/spec/system';
+import { OWNER_FILL_LIMIT } from '../flows/billing-owner-fill.flow';
 import { sellerCompanyRefusals } from '../../sales/translations/ja-JP/seller-company';
 
 /**
@@ -1417,6 +1418,11 @@ export const jaJP: TranslationData = {
   // Record Payment's screens (hotcrm#2947); the step names are in
   // `./flow-steps.ts`.
   flows: {
+    billing_owner_fill: {
+      refusals: {
+        end_truncated: { message: `この実行は、所有者のない同じ種類の記録を一回の上限である ${OWNER_FILL_LIMIT} 件読みました。まだ残りがあるかもしれません。一時間後の次の実行が続きを処理します。毎回このように終わる場合は、拒否された記録があります。この実行のステップで確認し、先に直してください。` },
+      },
+    },
     // The red reversal request's approval step names, and Request Red Reversal's refusals (hotcrm#3059).
     invoice_reversal_approval: {
       approvals: {

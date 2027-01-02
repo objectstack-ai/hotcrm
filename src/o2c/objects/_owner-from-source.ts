@@ -54,7 +54,8 @@ import type { HookApi } from '../../sales/objects/_hook-api';
  *   an order added to a row that had only a contract, the order cleared. Any
  *   other edit leaves the owner, so a row stored before this rule keeps the
  *   owner it has until its document gets a new one (record 8178805914 on the
- *   card: no script for old rows). An update never moves the company.
+ *   card). One stored WITHOUT an owner gets it within the hour from
+ *   `../flows/billing-owner-fill.flow.ts` (record 8294497575). An update never moves the company.
  * - ⚠️ **One row per update.** A write by filter (`multi: true`) is one payload
  *   for all its rows, so one that changes the order, contract or customer of
  *   rows of two customers would give them all one owner. No door of the app

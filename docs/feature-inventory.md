@@ -257,7 +257,7 @@
 | PRM-006 | 十二条条件共享规则 | 客户团队(customer→经理可编辑)、NA/EU 区域(按 `territory`)、活动领导层(经理/总监)、工单升级(critical→服务经理可编辑、服务总监只读)、无主工单分诊(→坐席可编辑)、升级前负责人(`escalated_from`,只读)、大单(≥$100K→总监/高管只读)、预测(→销售经理可编辑、不可删除) | `src/*/sharing/` |
 | PRM-007 | 扁平岗位结构 | 12 个岗位(销售/服务/营销三线 + NA/EU 区域组),无层级、可见性不向上滚动,每个层级各带自己的授权 | `src/sales/sharing/positions.ts` |
 | PRM-008 | 行级安全(RLS) | 私密商机仅 owner 可见(经理与营销两份 select 规则);营销对活动/成员的 update 放宽 | `src/sales/profiles/sales-manager.profile.ts`、`src/sales/profiles/marketing-user.profile.ts` |
-| PRM-009 | OWD 共享模型分布 | 销售/服务核心对象 private,发票、回款、开票申请、回款计划也是(归订单的负责人,#3069);产品/活动/知识库 public_read;联系人、开票信息与明细/联结对象 controlled_by_parent | `src/*/objects/*.object.ts`(sharingModel) |
+| PRM-009 | OWD 共享模型分布 | 销售/服务核心对象 private,发票、回款、开票申请、回款计划也是(归订单的负责人,#3069;没有负责人的由 `billing_owner_fill` 每小时补上);产品/活动/知识库 public_read;联系人、开票信息与明细/联结对象 controlled_by_parent | `src/*/objects/*.object.ts`(sharingModel) |
 | PRM-010 | 演示人员编制 | `pnpm demo:staff` 脚本(刻意非元数据、不进发布产物):按 `src/sales/sharing/demo-staffing.ts` 的编制表造可登录演示账号,补齐岗位授权链 | `src/sales/sharing/demo-staffing.ts` |
 
 ## ADM — 管理与设置
