@@ -971,6 +971,19 @@ analytics seats for the Ops org, (3) priority support SLA.`,
       forecast_category: 'closed',
       lead_source: 'partner',
       win_reason: 'relationship',
+      // Its Large Deal Approval, granted at the amount it was won at (#3271).
+      // 220,000 is over `LARGE_DEAL_AMOUNT`, and a real deal of that size is
+      // won only once approved; without these two the demo's one Accepted
+      // quote read Print Status "quote_unapproved" on a fresh install and
+      // never offered Print Quote (an Accepted quote is frozen, so no later
+      // approval reaches it). The two fields the quote's print judgement
+      // reads (`quote.approval.hook.ts`), nothing more: no approval request
+      // is seeded. Wayne Enterprise License (open, 1,200,000) and Acme
+      // Platform Upgrade (open, 150,000) stay unapproved ON PURPOSE, the
+      // demo's pending and expired cases; their quotes read
+      // "opportunity_unapproved".
+      approval_status: 'approved',
+      approved_amount: 220000,
       description: `Annual renewal of the Acme Standard subscription, signed two weeks ahead of the renewal date. 22% YoY uplift driven by seat expansion in the new EMEA team. Multi-year option declined this round — they want to see how the platform upgrade lands first.`,
     },
     {

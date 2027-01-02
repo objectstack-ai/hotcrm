@@ -429,11 +429,12 @@ export const DemoAdminPermissionSets: readonly DemoAdminGrant[] = [
  * ### Quotes, contracts and orders follow their DEAL (#3069)
  *
  * Each goes to the owner of the deal it names, and one that names none to the
- * rep its account's territory names, like everything above. Until #3069 they
- * were left out, because whoever could open the account could open them; once a
- * document belongs to its own owner, a rep opens only what they hold, and the
- * demo rep's lists were empty. An account's own owner is no help here: it is
- * the dev admin, on purpose (above).
+ * rep its account's territory names, like everything above. This is not about
+ * who opens them: they follow their account (`controlled_by_parent`), and the
+ * rep opens them because she opens the account. It is about whose they are:
+ * until #3069 the Owner of every one was the dev admin, in the lists and on the
+ * record, and nothing was the seller's. An account's own owner is no help here:
+ * it is the dev admin, on purpose (above).
  *
  * ⛔ Plan steps, invoice requests, invoices and payments are NOT in the table.
  * The app derives their owner from their order, else their contract

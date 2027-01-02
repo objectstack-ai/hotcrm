@@ -16,7 +16,10 @@ import { DEPARTMENT_SYNONYMS, LEAD_SOURCE_SYNONYMS } from './_shared';
  * - **Email is the business key.** It is `unique` on the object, and
  *   `crm_contact`'s hook lowercases it and rejects a second contact with
  *   the same address — so `upsertKey: ['email']` matches how the object
- *   already behaves rather than inventing a second notion of identity.
+ *   already behaves rather than inventing a second notion of identity. The
+ *   platform compares the cell with the stored address verbatim, so the entry
+ *   lower-cases it first: without that, `Ada@Example.com` missed the contact
+ *   holding `ada@example.com` and failed as a duplicate (#3005).
  *   Email is optional (#2683): a row with a blank Email matches no contact
  *   (not even one without an address) and is created, every run (measured
  *   on 19.0.0: the same two blank-email rows imported twice made four).
@@ -48,7 +51,8 @@ export const ContactImportMapping = defineMapping({
       transform: 'map',
       params: { valueMap: DEPARTMENT_SYNONYMS },
     },
-    { source: 'Email', target: 'email' },
+    // Lower-cased as the object's hook stores it, before the row is matched (#3005).
+    { source: 'Email', target: 'email', transform: 'lowercase' },
     { source: 'Phone', target: 'phone' },
     { source: 'Mobile', target: 'mobile' },
 
