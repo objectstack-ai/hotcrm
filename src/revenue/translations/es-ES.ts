@@ -237,6 +237,13 @@ export const esES: TranslationData = {
         },
       },
     },
+    price_book_entry_unique_update: {
+      refusals: {
+        DUPLICATE_VALUE: {
+          message: '{{book}} ya tiene un precio para {{product}}. Una lista de precios tiene una entrada por producto: edite esa entrada.',
+        },
+      },
+    },
     product_catalog: {
       refusals: {
         VALIDATION_FAILED: {

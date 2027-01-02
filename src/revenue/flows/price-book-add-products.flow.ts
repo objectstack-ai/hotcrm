@@ -5,6 +5,9 @@ import type * as Automation from '@objectstack/spec/automation';
 import { guarded } from '../../sales/flows/_guarded-iteration';
 type Flow = Automation.Flow;
 
+/** Products one run prices at most. */
+const RUN_LIMIT = 1000;
+
 /**
  * Add Products — screen flow that prices the catalogue in a price book in one
  * pass (REQ-0009 phase 3, #2318).
@@ -23,8 +26,13 @@ type Flow = Automation.Flow;
  * Every entry is inserted AS THE CALLER (`runAs: 'user'`, AGENTS.md rule 9):
  * the entry's own permissions decide, so a sales manager adds products to the
  * books they own, and a product refused for any reason is counted, not lost.
- * The guarded iteration contains each refusal, and a run that refused any
- * ends `refused` with the three counts, as `campaign_enrollment` does.
+ *
+ * The products not priced yet are found with one read and their entries
+ * written in one step (#3109). A product refused there does not refuse the
+ * others; whatever the step left goes through the loop one product at a time,
+ * where a refusal is counted and the run log says which product and why. The
+ * guards contain each refusal, and a run that refused any ends `refused` with
+ * the three counts, as `campaign_enrollment` does.
  *
  * `percentOfList` is a `number` with `min` / `max`, not a `percent`: it is a
  * multiplier that may pass 100, and on 18.3.0 the console posts a `percent`
@@ -50,6 +58,8 @@ export const PriceBookAddProductsFlow: Flow = {
     // Bound by the required screen field below, which reads its prefill
     // from this declaration.
     { name: 'percentOfList', type: 'number', isInput: true, isOutput: false, defaultValue: 100 },
+    // Products the list write did not price, for the loop to take one at a time.
+    { name: 'leftCount', type: 'number', isInput: false, isOutput: false, defaultValue: 0 },
     { name: 'addedCount', type: 'number', isInput: false, isOutput: false, defaultValue: 0 },
     { name: 'alreadyCount', type: 'number', isInput: false, isOutput: false, defaultValue: 0 },
     { name: 'refusedCount', type: 'number', isInput: false, isOutput: false, defaultValue: 0 },
@@ -88,11 +98,67 @@ export const PriceBookAddProductsFlow: Flow = {
       config: {
         objectName: 'crm_product',
         filter: { is_active: true, list_price: { $ne: null } },
-        limit: 1000,
+        fields: ['id', 'list_price'],
+        limit: RUN_LIMIT,
         outputVariable: 'productList',
       },
     },
     {
+      // One entry per product per book, so at most one a product found.
+      id: 'find_priced', type: 'get_record', label: 'Find Products Already Priced',
+      config: {
+        objectName: 'crm_price_book_entry',
+        filter: { crm_price_book: cel`recordId`, crm_product: { $in: cel`productList.map(p, p.id)` } },
+        fields: ['id', 'crm_product'],
+        limit: RUN_LIMIT,
+        outputVariable: 'pricedEntries',
+      },
+    },
+    {
+      id: 'drop_priced', type: 'assignment', label: 'Leave Out Those Products',
+      config: {
+        assignments: {
+          productList: cel`productList.filter(p, !pricedEntries.exists(e, e.crm_product == p.id))`,
+          alreadyCount: cel`size(pricedEntries)`,
+        },
+      },
+    },
+    ...guarded('product_list', {
+      nodes: [{
+        id: 'add_entries', type: 'create_record', label: 'Add the Entries',
+        config: {
+          objectName: 'crm_price_book_entry',
+          collection: cel`productList`,
+          iteratorVariable: 'product',
+          fields: {
+            crm_price_book: cel`recordId`,
+            crm_product: cel`product.id`,
+            // The same rounding as `create_entry` below.
+            list_price: cel`double(int(double(product.list_price) * double(percentOfList) + 0.5)) / 100.0`,
+            is_active: true,
+          },
+          outputVariable: 'entriesAdded',
+        },
+      }],
+    }).nodes as Flow['nodes'],
+    { id: 'count_entries', type: 'assignment', label: 'Count Entries Added', config: { assignments: { addedCount: cel`entriesAdded.created`, leftCount: cel`entriesAdded.total - entriesAdded.created` } } },
+    { id: 'check_all_added', type: 'decision', label: 'All Added?' },
+    {
+      id: 'find_added', type: 'get_record', label: 'Find the Entries Added',
+      config: {
+        objectName: 'crm_price_book_entry',
+        filter: { id: { $in: cel`entriesAdded.ids` } },
+        fields: ['id', 'crm_product'],
+        limit: RUN_LIMIT,
+        outputVariable: 'createdEntries',
+      },
+    },
+    {
+      id: 'drop_added', type: 'assignment', label: 'Keep the Products Not Added',
+      config: { assignments: { productList: cel`productList.filter(p, !createdEntries.exists(e, e.crm_product == p.id))` } },
+    },
+    {
+      // Only the products the step above left.
       id: 'loop_products', type: 'loop', label: 'Price Each Product',
       config: {
         collection: cel`productList`,
@@ -171,7 +237,15 @@ export const PriceBookAddProductsFlow: Flow = {
     { id: 'e3', source: 'check_book', target: 'screen_1', type: 'conditional', condition: P`has(vars.bookRecord) && vars.bookRecord != null`, label: 'Found' },
     { id: 'e4', source: 'check_book', target: 'refuse_no_book', type: 'default', isDefault: true, label: 'Not found' },
     { id: 'e5', source: 'screen_1', target: 'get_products', type: 'default' },
-    { id: 'e6', source: 'get_products', target: 'loop_products', type: 'default' },
+    { id: 'e6', source: 'get_products', target: 'find_priced', type: 'default' },
+    { id: 'e11', source: 'find_priced', target: 'drop_priced', type: 'default' },
+    { id: 'e12', source: 'drop_priced', target: 'guard_product_list', type: 'default' },
+    { id: 'e13', source: 'guard_product_list', target: 'count_entries', type: 'default' },
+    { id: 'e14', source: 'count_entries', target: 'check_all_added', type: 'default' },
+    { id: 'e15', source: 'check_all_added', target: 'check_refused', type: 'default', isDefault: true, label: 'All added' },
+    { id: 'e16', source: 'check_all_added', target: 'find_added', type: 'conditional', condition: P`vars.leftCount != 0`, label: 'Some left' },
+    { id: 'e17', source: 'find_added', target: 'drop_added', type: 'default' },
+    { id: 'e18', source: 'drop_added', target: 'loop_products', type: 'default' },
     { id: 'e7', source: 'loop_products', target: 'check_refused', type: 'default' },
     { id: 'e8', source: 'check_refused', target: 'end_refused', type: 'conditional', condition: P`vars.refusedCount != 0`, label: 'Refused' },
     { id: 'e9', source: 'check_refused', target: 'result', type: 'default', isDefault: true, label: 'Clean' },

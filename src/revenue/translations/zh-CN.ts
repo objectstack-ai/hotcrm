@@ -237,6 +237,13 @@ export const zhCN: TranslationData = {
         },
       },
     },
+    price_book_entry_unique_update: {
+      refusals: {
+        DUPLICATE_VALUE: {
+          message: '{{book}}已有{{product}}的价格。一个价格表中每个产品只能有一个条目：请修改已有的条目。',
+        },
+      },
+    },
     product_catalog: {
       refusals: {
         VALIDATION_FAILED: {

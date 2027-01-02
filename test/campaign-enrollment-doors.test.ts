@@ -1,6 +1,6 @@
 // Copyright (c) 2026 ObjectStack. Licensed under the Apache-2.0 license.
 
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { ExpressionEngine } from '@objectstack/formula';
 import type { VerifyStack } from '@objectstack/verify';
 import stack from './helpers/composed-stack';
@@ -292,19 +292,34 @@ describe('a partly refused Enroll Members run reports both counts (#2167, Q2 let
   it('ends refused with the enrolled and refused counts, and writes every member it was allowed to', async () => {
     const marketer = who.marketing_user!;
     const w = await world(marketer);
-    // Stage ONE refused insert — the shape a permission refusal takes at the
-    // engine — for leadB, and let every other insert through.
+    // Stage ONE refused record — the shape a permission refusal takes at the
+    // engine — for leadB, and let every other one through. It is refused in
+    // the list write (#3109), which answers record by record, and again on its
+    // own when the run takes whoever the list left one at a time.
+    const ql = verify.kernel.getService<Rec>('objectql');
+    const many = ql.insertMany.bind(ql) as (...args: unknown[]) => Promise<Rec[]>;
+    const refusal = () => Object.assign(new Error('You do not have permission to perform this action.'), { code: 'PERMISSION_DENIED', status: 403 });
+    const lists: Rec[][] = [];
+    const list = vi.spyOn(ql, 'insertMany').mockImplementation((async (...args: unknown[]) => {
+      const people = args[1] as Rec[];
+      if (args[0] !== 'crm_campaign_member') return many(...args);
+      lists.push(people);
+      const through = await many(args[0], people.filter((p) => p.crm_lead !== w.leadB.id), ...args.slice(2));
+      return people.map((p) => (p.crm_lead === w.leadB.id ? { ok: false, error: refusal() } : through.shift()!));
+    }) as never);
     const engine = recordEngineWrites(verify, (op, object, args) => {
       const doc = args[1] as Rec | undefined;
       if (op !== 'insert' || object !== 'crm_campaign_member' || doc?.crm_lead !== w.leadB.id) return undefined;
-      return Object.assign(new Error('You do not have permission to perform this action.'), { code: 'PERMISSION_DENIED', status: 403 });
+      return refusal();
     });
     let result: Rec;
     try {
       result = await enrollMembers(marketer, w.campaign.id);
     } finally {
       engine.restore();
+      list.mockRestore();
     }
+    expect(lists.flat().some((p) => p.crm_lead === w.leadB.id), 'the staged refusal never met the list write').toBe(true);
     expect(engine.of('crm_campaign_member', 'insert').some((write) => (write.args[1] as Rec)?.crm_lead === w.leadB.id),
       'the staged refusal never met an insert — the harness did not reach the flow\'s write').toBe(true);
 

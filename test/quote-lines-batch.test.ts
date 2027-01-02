@@ -237,14 +237,18 @@ describe('a save of many lines', () => {
     // at books × products then returns both, and B's only entry falls past
     // the cap; B must still take its price, as it did when lines were priced
     // one at a time.
-    const [a, b] = [await productAt(1_000), await productAt(1_000)];
+    const [a, b, moved] = [await productAt(1_000), await productAt(1_000), await productAt(1_000)];
     const book = await verify.hooks.run('crm_price_book', 'insert', { name: `Batch Book ${++k}`, is_active: true }, { as: manager.token }) as Rec;
     // The read comes back in id order: A's two entries sort ahead of B's one.
     await verify.seed('crm_price_book_entry', [
       { id: `000-dup-${++k}-1`, crm_price_book: book.id, crm_product: a.id, list_price: 70, is_active: true },
-      { id: `000-dup-${k}-2`, crm_price_book: book.id, crm_product: a.id, list_price: 70, is_active: true },
+      { id: `000-dup-${k}-2`, crm_price_book: book.id, crm_product: moved.id, list_price: 70, is_active: true },
       { id: `zzz-only-${k}`, crm_price_book: book.id, crm_product: b.id, list_price: 30, is_active: true },
     ]);
+    // The hook reads a list as a whole since #3109, so the second entry reaches
+    // A below the hooks, as a row stored before the rule did.
+    await verify.kernel.getService<Rec>('objectql').getDriverForObject('crm_price_book_entry')
+      .update('crm_price_book_entry', `000-dup-${k}-2`, { crm_product: a.id });
     const entries = await verify.rows('crm_price_book_entry', { crm_price_book: book.id });
     expect(entries.map((e: Rec) => e.crm_product).sort(), 'control: the duplicate is there').toEqual([a.id, a.id, b.id].sort());
     const { res, name } = await saveQuote([{ product: a }, { product: b }], { crm_price_book: book.id });

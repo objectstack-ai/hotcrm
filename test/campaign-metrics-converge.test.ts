@@ -12,11 +12,12 @@ type Rec = Record<string, any>;
 /**
  * The campaign metric block converges after overlapping refreshes (#2816).
  *
- * The four refresh hooks (`campaign_member_metrics_refresh`,
+ * The refresh hooks (`campaign_member_metrics_refresh_update`,
  * `campaign_attribution_refresh`, `campaign_lead_conversion_refresh`,
  * `campaign_metrics_refresh`) are `async: true`: each write that fires one
- * returns before it runs, so a bulk enrolment starts one refresh per member and
- * they overlap. Measured on a dev server: after Enroll Members added 11 leads to
+ * returns before it runs, so they overlap. New members are counted inside
+ * their insert since #3109 (`campaign_member_metrics_refresh`), once an insert;
+ * before, a bulk enrolment started one refresh per member. Measured on a dev server: after Enroll Members added 11 leads to
  * a campaign of 2, the member list held 13 rows and the campaign showed Number
  * Sent 12 and Number of Leads 11, until the next membership change. A refresh
  * that read before the last insert landed had written last.
@@ -128,29 +129,27 @@ const countedFrom = async (campaignId: string) => {
  * Stage the race on `campaign` around `batch`, and return the counters the
  * campaign ends on next to what its member rows add up to.
  *
- * Two members join first, one at a time. The first one's refresh has written
- * before the hold goes on. The second one's refresh is held at its write, so
- * it carries a reading of 2 taken before the batch. Then the batch runs, and
- * the hold stays on until every refresh it started has written at least once,
- * one write per new member, so nothing still in flight can land after the held
- * write and repair it. Only the held run reading again can.
+ * Two members join first, and the second is then marked Responded: that
+ * refresh runs in the background, and is held at its write, so it carries a
+ * reading of 2 taken before the batch. Then the batch runs: its own recount is
+ * inside each insert, so it has written when the batch returns, and nothing
+ * still in flight can land after the held write and repair it. Only the held
+ * run reading again can.
  */
 async function raced(campaign: Rec, batch: () => Promise<unknown>) {
   const [one, two] = await leads(2);
   await enroll(campaign, one!);
-  await settlesAt(campaign.id, { num_sent: 1, num_leads: 1 });
+  const second = await enroll(campaign, two!);
+  expect(await stored('crm_campaign', campaign.id), 'an insert returned before its recount').toMatchObject({ num_sent: 2, num_leads: 2 });
   const hold = holdFirstMetricWrite(campaign.id);
   try {
-    await enroll(campaign, two!);
+    await verify.hooks.run('crm_campaign_member', 'update', { id: second.id, status: 'responded' }, { as: marketer.token });
     const stale = await hold.held;
     await batch();
     const counted = await countedFrom(campaign.id);
-    await vi.waitFor(
-      () => expect(hold.passed.length, 'a refresh the batch started has not written yet').toBeGreaterThanOrEqual(counted.num_sent - 2),
-      { timeout: 10_000, interval: 50 },
-    );
-    // Every other refresh has written: the newest reading is stored.
-    await settlesAt(campaign.id, counted);
+    expect(hold.passed.length, 'the batch never recounted').toBeGreaterThanOrEqual(1);
+    // The batch's own recounts have written: the newest reading is stored.
+    expect(await stored('crm_campaign', campaign.id)).toMatchObject(counted);
     expect(stale.num_sent, 'the held write already counted every member, so nothing was staged').toBeLessThan(counted.num_sent);
     await hold.release();
     return { stale, counted };
@@ -164,7 +163,7 @@ describe('the campaign counters converge after a bulk enrolment (#2816)', () => 
     const campaign = await campaignOf();
     const batch = await leads(11);
 
-    // The held refresh is the second member's, which read before the batch
+    // The held refresh is the second member's edit, which read before the batch
     // began, so it is stale whatever order the eleven inserts land in. Holding
     // a batch member's own refresh instead left it to timing whether that read
     // came before the last insert (measured on hotcrm#3214: not stale in 4 of

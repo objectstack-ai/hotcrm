@@ -30,6 +30,110 @@ const READ_LIMIT = 5000;
 const LEFT_OUT = [{ email: null }, { email_opt_out: true }, { email_opt_out: null }];
 
 /**
+ * The write, for one side (#3109): everybody on the list in one step, then
+ * one at a time for whoever it left.
+ *
+ * `create_record` over a `collection` stores fifty people to an insert, so the
+ * member hooks with `batch: true` read and recount once an insert, not once a
+ * person. One refused person does not refuse the others: the step stores the
+ * group of fifty that person is in one by one, and the other groups at once.
+ * A caller who may not enroll at all is refused before the first record, and
+ * an error of the database ends the step where it is; the guard contains both.
+ *
+ * Whoever is then not among the members the step created goes through the loop
+ * and its per-person flow, which is where a refusal is counted and where the
+ * run log says who was refused and why. With nobody left, the loop is skipped.
+ *
+ * `query_joined_*` first takes off the people somebody else added while
+ * `confirm` waited, and counts them as already a member: left on the list, one
+ * of them would send a whole group down the one-by-one path.
+ */
+const writeList = (side: 'lead' | 'contact', list: string, labels: Record<'joined' | 'drop' | 'add' | 'count' | 'check' | 'find' | 'rest', string>) => {
+  const column = `crm_${side}`;
+  const [joined, added, created] = [`${side}sJoined`, `${side}sAdded`, `${side}MembersCreated`];
+  return {
+    nodes: [
+      {
+        id: `query_joined_${side}s`, type: 'get_record', label: labels.joined,
+        config: {
+          objectName: 'crm_campaign_member',
+          filter: { crm_campaign: cel`recordId`, [column]: { $in: { dialect: 'cel' as const, source: `${list}.map(p, p.id)` } } },
+          fields: ['id', column],
+          limit: READ_LIMIT,
+          outputVariable: joined,
+        },
+      },
+      {
+        // Two steps in order: the count is of the list before the filter.
+        id: `drop_joined_${side}s`, type: 'assignment', label: labels.drop,
+        config: {
+          assignments: {
+            alreadyCount: { dialect: 'cel' as const, source: `alreadyCount + size(${joined})` },
+            [list]: { dialect: 'cel' as const, source: `${list}.filter(p, !${joined}.exists(m, m.${column} == p.id))` },
+          },
+        },
+      },
+      ...guarded(`${side}_list`, {
+        nodes: [{
+          id: `add_${side}s`, type: 'create_record', label: labels.add,
+          config: {
+            objectName: 'crm_campaign_member',
+            collection: { dialect: 'cel' as const, source: list },
+            iteratorVariable: 'person',
+            // The per-person flow's own three columns, and no `added_date`: the
+            // object stamps it (#2142).
+            fields: { crm_campaign: cel`recordId`, [column]: cel`person.id`, status: 'sent' },
+            outputVariable: added,
+          },
+        }],
+      }).nodes as Flow['nodes'],
+      {
+        id: `count_added_${side}s`, type: 'assignment', label: labels.count,
+        config: {
+          assignments: {
+            enrolledCount: { dialect: 'cel' as const, source: `${added}.created` },
+            leftCount: { dialect: 'cel' as const, source: `${added}.total - ${added}.created` },
+          },
+        },
+      },
+      { id: `check_all_${side}s_added`, type: 'decision', label: labels.check },
+      {
+        id: `query_added_${side}s`, type: 'get_record', label: labels.find,
+        config: {
+          objectName: 'crm_campaign_member',
+          filter: { id: { $in: { dialect: 'cel' as const, source: `${added}.ids` } } },
+          fields: ['id', column],
+          limit: RUN_LIMIT,
+          outputVariable: created,
+        },
+      },
+      {
+        id: `drop_added_${side}s`, type: 'assignment', label: labels.rest,
+        config: { assignments: { [list]: { dialect: 'cel' as const, source: `${list}.filter(p, !${created}.exists(m, m.${column} == p.id))` } } },
+      },
+    ],
+    edges: [
+      { id: `w1_${side}`, source: `query_joined_${side}s`, target: `drop_joined_${side}s`, type: 'default' as const },
+      { id: `w2_${side}`, source: `drop_joined_${side}s`, target: `guard_${side}_list`, type: 'default' as const },
+      { id: `w3_${side}`, source: `guard_${side}_list`, target: `count_added_${side}s`, type: 'default' as const },
+      { id: `w4_${side}`, source: `count_added_${side}s`, target: `check_all_${side}s_added`, type: 'default' as const },
+      { id: `w5_${side}`, source: `check_all_${side}s_added`, target: 'check_refused', type: 'default' as const, isDefault: true, label: 'All added' },
+      { id: `w6_${side}`, source: `check_all_${side}s_added`, target: `query_added_${side}s`, type: 'conditional' as const, condition: P`vars.leftCount != 0`, label: 'Some left' },
+      { id: `w7_${side}`, source: `query_added_${side}s`, target: `drop_added_${side}s`, type: 'default' as const },
+      { id: `w8_${side}`, source: `drop_added_${side}s`, target: `loop_${side}s`, type: 'default' as const },
+    ],
+  };
+};
+const WRITE_LEADS = writeList('lead', 'leadList', {
+  joined: 'Find Leads Added Meanwhile', drop: 'Leave Out Those Leads', add: 'Add the Leads', count: 'Count Added Leads',
+  check: 'All Leads Added?', find: 'Find the Leads Added', rest: 'Keep the Leads Not Added',
+});
+const WRITE_CONTACTS = writeList('contact', 'contactList', {
+  joined: 'Find Contacts Added Meanwhile', drop: 'Leave Out Those Contacts', add: 'Add the Contacts', count: 'Count Added Contacts',
+  check: 'All Contacts Added?', find: 'Find the Contacts Added', rest: 'Keep the Contacts Not Added',
+});
+
+/**
  * Campaign Enrollment — screen flow to bulk-enroll leads OR contacts into a
  * campaign.
  *
@@ -73,14 +177,14 @@ const LEFT_OUT = [{ email: null }, { email_opt_out: true }, { email_opt_out: nul
  * no button of its own for Back. Back, on either screen, returns to the
  * criteria over a `type: 'back'` edge.
  *
- * The number shown is the length of the list the loop walks: the people read
+ * The number shown is the length of the list that is written: the people read
  * BEFORE the pause, by the per-person flows' own rules (not opted out, not on
  * this campaign yet). ⛔ Never re-read them after `confirm`: a person who
  * enters the segment meanwhile would be added without having been counted. The
- * per-person flow still checks each one as it adds them, so a person somebody
- * else added meanwhile is counted as already a member, and one who opted out,
- * or a campaign that closed, as refused: fewer can be added than shown, never
- * more.
+ * write still checks each one (the member hooks, and the per-person flow for
+ * whoever they refused), so a person somebody else added meanwhile is counted
+ * as already a member, and one who opted out, or a campaign that closed, as
+ * refused: fewer can be added than shown, never more.
  *
  * ⛔ This flow does NOT write the campaign metric rollups (`num_sent` etc.) —
  * the campaign metric hooks own them and refresh on every membership change. A
@@ -88,10 +192,11 @@ const LEFT_OUT = [{ email: null }, { email_opt_out: true }, { email_opt_out: nul
  *
  * ## Who may enroll, and what the run says (#2167)
  *
- * The insert and the already-enrolled check are the two per-person flows in
- * `campaign-member-enroll.flow.ts`, and they run as the caller, like this
- * flow: a profile without `allowCreate` on `crm_campaign_member` is refused
- * there, person by person. The guarded iteration contains each refusal, and
+ * The list is written as the caller, like this whole flow (`writeList`), and
+ * whoever it did not add goes through the per-person flows in
+ * `campaign-member-enroll.flow.ts`, as the caller too: a profile without
+ * `allowCreate` on `crm_campaign_member` is refused there, person by person.
+ * The guarded iteration contains each refusal, and
  * the run counts both outcomes (Q2 letter a): a run that refused anyone ends
  * `refused` with both counts in its message, and a clean run ends `completed`
  * with the static `successMessage` below. Which person failed, and why, is
@@ -176,7 +281,9 @@ export const CampaignEnrollmentFlow: Flow = {
     // business seeding a count.
     { name: 'enrolledCount', type: 'number', isInput: false, isOutput: false, defaultValue: 0 },
     { name: 'refusedCount', type: 'number', isInput: false, isOutput: false, defaultValue: 0 },
-    // How many people `confirm` says will be added: the loop's own list.
+    // People the list write did not add, for the loop to take one at a time.
+    { name: 'leftCount', type: 'number', isInput: false, isOutput: false, defaultValue: 0 },
+    // How many people `confirm` says will be added: the list that is written.
     { name: 'enrollCount', type: 'number', isInput: false, isOutput: false, defaultValue: 0 },
     // The answer on `confirm`. `back` until somebody answers, so a run that
     // reached the decision without an answer would write nothing.
@@ -406,7 +513,10 @@ export const CampaignEnrollmentFlow: Flow = {
       },
     },
     { id: 'check_confirmed', type: 'decision', label: 'Confirmed?' },
+    ...WRITE_LEADS.nodes,
+    ...WRITE_CONTACTS.nodes,
     {
+      // Only the leads the list write left: see `writeList`.
       id: 'loop_leads', type: 'loop', label: 'Process Each Lead',
       config: {
         collection: cel`leadList`,
@@ -522,6 +632,7 @@ export const CampaignEnrollmentFlow: Flow = {
       config: { assignments: { enrollCount: cel`size(contactList)`, alreadyCount: cel`size(alreadyContacts) + size(lateContacts)`, skippedCount: cel`size(skippedContacts)` } },
     },
     {
+      // Only the contacts the list write left: see `writeList`.
       id: 'loop_contacts', type: 'loop', label: 'Process Each Contact',
       config: {
         collection: cel`contactList`,
@@ -669,8 +780,11 @@ export const CampaignEnrollmentFlow: Flow = {
     { id: 'e19', source: 'check_anyone', target: 'nobody', type: 'default', isDefault: true, label: 'Nobody' },
     { id: 'e24', source: 'nobody', target: 'screen_1', type: 'back', label: 'Back' },
     { id: 'e25', source: 'confirm', target: 'check_confirmed', type: 'default' },
-    { id: 'e26', source: 'check_confirmed', target: 'loop_leads', type: 'conditional', condition: P`vars.confirmChoice == "enroll" && vars.memberSource != "contacts"`, label: 'Confirmed · Leads' },
-    { id: 'e27', source: 'check_confirmed', target: 'loop_contacts', type: 'conditional', condition: P`vars.confirmChoice == "enroll" && vars.memberSource == "contacts"`, label: 'Confirmed · Contacts' },
+    { id: 'e26', source: 'check_confirmed', target: 'query_joined_leads', type: 'conditional', condition: P`vars.confirmChoice == "enroll" && vars.memberSource != "contacts"`, label: 'Confirmed · Leads' },
+    { id: 'e27', source: 'check_confirmed', target: 'query_joined_contacts', type: 'conditional', condition: P`vars.confirmChoice == "enroll" && vars.memberSource == "contacts"`, label: 'Confirmed · Contacts' },
+    // The list write, and the loop for whoever it left (#3109).
+    ...WRITE_LEADS.edges,
+    ...WRITE_CONTACTS.edges,
     // Back is the default: an answer that is not the confirmation writes nothing.
     { id: 'e28', source: 'check_confirmed', target: 'screen_1', type: 'back', isDefault: true, label: 'Back' },
     { id: 'e9', source: 'loop_contacts', target: 'check_refused', type: 'default' },

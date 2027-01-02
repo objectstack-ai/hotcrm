@@ -10,11 +10,12 @@ type Flow = Automation.Flow;
  *
  * ## Who calls these
  *
- * Every enrollment door the app ships reaches the membership INSERT through
- * one of these two flows:
+ * Every enrollment door the app ships ends at one of these two flows for a
+ * person who cannot simply be added:
  *
- *   - **Enroll Members** (`campaign_enrollment`) calls them per eligible
- *     person through its `subflow` nodes;
+ *   - **Enroll Members** (`campaign_enrollment`) writes its list in one step
+ *     (#3109), and calls them through its `subflow` nodes for each person
+ *     that step did not add: who was refused, and why, is said here;
  *   - **Add to Campaign** on a lead (`create_campaign`) and on a contact
  *     (`add_contact_to_campaign`) is a `type: 'flow'` action that starts the
  *     side's flow directly, once per selected row.
