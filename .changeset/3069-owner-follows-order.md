@@ -16,4 +16,4 @@ TO:
 - **Company.** Unchanged by a new owner. An invoice or a payment that names no document belongs to the company of the person who enters it, as before; its owner is the account's.
 - Three new automations do the following: **Update Owner from Order**, **Update Owner from Contract** and **Update Owner from Account**. Switched off, the records keep their owner when the document gets a new one.
 
-Records saved before this version keep their owner until their order, contract or account gets a new one; nothing rewrites them.
+Records saved before this version keep their owner until their order or contract gets a new one, or, for an invoice or a payment that names neither, their account; nothing rewrites them.

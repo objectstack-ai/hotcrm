@@ -200,7 +200,7 @@ The opportunity is won at the quote's net amount: its **Amount** becomes the
 quote's **Subtotal** less its **Discount Amount**. Tax and shipping are not
 revenue and are left out, so it is not the quote's **Total Price**. The
 opportunity's **Pre-Discount Amount** keeps the sum of its lines before the
-quote's discount. An opportunity that was already closed keeps its amount.
+quote's discount. An opportunity that was already **Closed Won** keeps its amount.
 
 **A large deal needs its approval before the quote is accepted.** When the
 opportunity's **Amount** reaches the large-deal line (the amount set on the
@@ -226,8 +226,9 @@ be switched off where orders are not used. The way there: **Setup → Installed 
 **Accepting takes the right to edit the opportunity.** The opportunity is closed
 as the person who accepts. If you can only read it, or cannot open it, the
 acceptance is refused, the quote stays **Presented** and no order is created. Ask
-the opportunity's owner or a sales manager to accept the quote, or to share the
-opportunity with you for editing. An opportunity you can open that is already
+the opportunity's owner, or a sales manager who can edit it, to accept the quote
+or to share the opportunity with you for editing. A sales manager cannot edit a
+colleague's opportunity marked **Private**. An opportunity you can open that is already
 **Closed Won** still takes its first accepted quote, and a quote without an
 opportunity is not affected.
 
@@ -247,8 +248,9 @@ more after the win, or the first order was cancelled, that is a new
 opportunity: quote it there. Accepting is refused too while the opportunity is
 **Closed Lost**: reopen the opportunity first. An opportunity closed as won by
 hand, with no accepted quote yet, still takes its first acceptance, and a quote
-with no opportunity is not affected. Opportunities that already carry two
-accepted quotes keep them as they are.
+with no opportunity is not affected. An imported row is judged the same way, an
+administrator's included. Opportunities that already carry two accepted quotes
+keep them as they are.
 
 ## Quote auto-expiration (automatic)
 
