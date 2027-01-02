@@ -116,8 +116,8 @@ the lead.
 
 ## How to reach the person
 
-A lead needs at least one of **Email**, **Phone** and **Mobile**. With none of the
-three it is not saved: not from the form, the web form, an import or the API. An
+A lead needs at least one of **Email**, **Phone** and **Mobile**. Without an email,
+the phone or the mobile needs at least 7 digits. Otherwise the lead is not saved: not from the form, the web form, an import or the API. An
 edit cannot empty the last one either.
 
 A lead without an email works like any other, with these differences:

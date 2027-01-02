@@ -8,7 +8,8 @@ import { hotcrmStack, signUpPerson, type Person } from './helpers/verify-stack';
 
 /**
  * A lead saves with an email, a phone or a mobile; one with none of the three
- * is refused (#3275, REQ-0015).
+ * is refused (#3275, REQ-0015). Without an email the number needs 7 digits, the
+ * same floor the duplicate check by phone has (#3276).
  *
  * Driven through the doors people use on the shipped app: the record API as a
  * sales rep, the public web form as a visitor, the saved import mapping, and
@@ -62,6 +63,9 @@ describe('one of Email, Phone and Mobile is enough', () => {
     ['only a mobile', { mobile: MOBILE }],
     ['only a phone', { phone: '010-12345678' }],
     ['only an email', { email: 'only@lead-without-email.test' }],
+    ['a phone of 7 digits', { phone: '123-4567' }],
+    ['a mobile typed in full-width digits', { mobile: '１３８００００１２３４' }],
+    ['an email beside a phone that is no number', { phone: 'n/a', email: 'junk@lead-without-email.test' }],
     ['a mobile and a blank email', { mobile: MOBILE, email: '' }],
   ])('%s: saves, and a missing email is stored as empty', async (_case, reach: Rec) => {
     const made = await createLead(reach);
@@ -70,9 +74,14 @@ describe('one of Email, Phone and Mobile is enough', () => {
   });
 
   it.each([
-    ['left out', {}],
-    ['blank', { email: '', phone: ' ', mobile: '' }],
-  ])('all three %s: refused, nothing stored', async (_case, reach) => {
+    ['all three left out', {}],
+    ['all three blank', { email: '', phone: ' ', mobile: '' }],
+    ['no number: abc', { phone: 'abc' }],
+    ['no number: -', { mobile: '-' }],
+    ['no number: n/a', { phone: 'n/a', mobile: 'n/a' }],
+    ['too short: 6 digits', { phone: '12-34-56' }],
+    ['too short: 6 digits split over the two', { phone: '123', mobile: '4567' }],
+  ])('%s: refused, nothing stored', async (_case, reach) => {
     const made = await createLead(reach);
     expect([made.status, made.body.code], JSON.stringify(made.body)).toEqual([400, 'VALIDATION_FAILED']);
     expect(await verify.rows('crm_lead', { company: `No Email Lead Co ${k}` })).toHaveLength(0);

@@ -833,11 +833,14 @@ export const Lead = ObjectSchema.create({
       // The same total, trimming shape as `person_name_required` below, and
       // like it this holds at every door: the forms, the public web form, the
       // API, an import, and an edit that empties the last of the three.
+      // A number counts from 7 digits up, so "abc", "-" or "n/a" is no way to
+      // reach anybody; full-width digits count too. Beside an email any text in
+      // Phone or Mobile still saves, as before.
       name: 'email_or_phone_required',
       type: 'script',
       severity: 'error',
-      message: 'Enter an email, a phone or a mobile. One of the three is enough.',
-      condition: P`!((has(record.email) && record.email != null && !isBlank(trim(record.email))) || (has(record.phone) && record.phone != null && !isBlank(trim(record.phone))) || (has(record.mobile) && record.mobile != null && !isBlank(trim(record.mobile))))`,
+      message: 'Enter an email, a phone or a mobile. One of the three is enough; a phone or a mobile needs at least 7 digits.',
+      condition: P`!((has(record.email) && record.email != null && !isBlank(trim(record.email))) || (has(record.phone) && record.phone != null && record.phone.matches('([0-9０-９][^0-9０-９]*){7}')) || (has(record.mobile) && record.mobile != null && record.mobile.matches('([0-9０-９][^0-9０-９]*){7}')))`,
     },
     {
       // At least one name part (#2684) — the same rule as `crm_contact`'s, and

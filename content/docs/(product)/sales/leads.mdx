@@ -49,7 +49,7 @@ A lead record declares its fields in **10 groups**. The lead's own record page c
 | **Identity** | Salutation, first/last name, full name, display title |
 | **Duplicate Management** | Duplicate Of (which object the surviving record lives on), Duplicate Of Lead, Duplicate Of Contact, Duplicate Status — the fields behind *Duplicate leads* below |
 | **Company Information** | Company, job title, industry — plus a hidden normalised copy of the company name, which is what conversion and duplicate checks match on |
-| **Contact Information** | Email, phone, mobile, website. Fill in at least one of email, phone and mobile; a lead with none of the three is not saved, whether it is typed in, imported or sent from the web form |
+| **Contact Information** | Email, phone, mobile, website. Fill in at least one of email, phone and mobile; a phone or a mobile given without an email needs at least 7 digits. Otherwise the lead is not saved, whether it is typed in, imported or sent from the web form |
 | **Qualification** | Description, status, Lead Score (a 1-5 star rating), lead source, next follow-up date, last contacted, disqualification reason |
 | **Assignment** | Owner |
 | **Address** | A single structured address field |
@@ -125,7 +125,7 @@ Work them from the **Suspected Duplicates** view in the Leads list's view switch
 - **It's a new enquiry from a known person** — clear Duplicate Status and work the lead normally. A returning prospect with a fresh budget is a real opportunity.
 - **It's the same enquiry twice** — set the lead to *Unqualified* with the reason **Duplicate**. The form then requires you to name the surviving record and set Duplicate Status to **Confirmed**; the lead cannot be closed as a duplicate without saying what survives it, so the disqualification report always links to something you can open.
 
-> Anonymous Web-to-Lead submissions are always accepted, and they are checked like any other lead: a web enquiry from an address already in your CRM is flagged. The check runs on your side — the visitor is only told the enquiry was received, so the public form never reveals whether an address is already known.
+> Anonymous Web-to-Lead submissions are never refused as duplicates, and they are checked like any other lead: a web enquiry from an address already in your CRM is flagged. The check runs on your side — the visitor is only told the enquiry was received, so the public form never reveals whether an address is already known.
 
 ### When the surviving record is later deleted
 

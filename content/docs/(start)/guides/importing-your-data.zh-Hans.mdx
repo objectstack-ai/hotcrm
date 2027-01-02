@@ -196,7 +196,7 @@ curl -X POST "$HOTCRM/api/v1/data/import/jobs/$JOB_ID/undo" -H "Authorization: B
 `Disqualification Reason` · `Need Type` · `Estimated Amount` · `Lead Source` ·
 `Annual Revenue` · `Employees` · `Lead Owner Email` · `Description`
 
-*Company* 为必填，*First Name* 和 *Last Name* 至少填一项，*Email*、*Phone* 和 *Mobile* 至少填一项。
+*Company* 为必填，*First Name* 和 *Last Name* 至少填一项，*Email*、*Phone* 和 *Mobile* 至少填一项；没填邮箱时，号码至少要有 7 位数字。
 线索按 *Email* 匹配：没有 *Email* 的行每次都会新建一条线索，所以重新运行同一个文件会再建一次。
 即使整列都空着，也请保留 *Email* 这一列：没有这一列的文件会被拒绝。*Lead Status* 留空则落为
 **New**。有两种状态要求同一行再填一格，因为线索本身就这样要求：

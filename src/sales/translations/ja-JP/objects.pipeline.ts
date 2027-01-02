@@ -61,7 +61,7 @@ export const pipeline: Record<string, ObjectTranslationData> = {
         message: '重複を理由にリードを失格とする場合は、残すレコードを指定し、重複ステータスを「確認済み」にする必要があります',
       },
       email_or_phone_required: {
-        message: 'メールアドレス、電話、携帯電話のうち、少なくとも一つを入力してください。',
+        message: 'メールアドレス、電話、携帯電話のうち、少なくとも一つを入力してください。電話と携帯電話は7桁以上の数字が必要です。',
       },
       // At least one name part (#2684).
       person_name_required: {
