@@ -109,7 +109,7 @@ describe('a second membership for the same person is refused (#2498)', () => {
     expect((await create({ crm_campaign: first.id, crm_lead: other.id })).status).toBe(201);
   });
 
-  it('an edit that moves a member onto a person already on the campaign is refused; an edit that moves nothing is not', async () => {
+  it('campaign_member_unique_update: an edit that moves a member onto a person already on the campaign is refused; an edit that moves nothing is not', async () => {
     const campaign = await campaignOf();
     const [lead, other] = [await leadOf(), await leadOf()];
     await create({ crm_campaign: campaign.id, crm_lead: lead.id });

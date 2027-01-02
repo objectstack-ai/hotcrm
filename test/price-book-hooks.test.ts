@@ -126,7 +126,7 @@ describe('price_book_entry_unique holds one entry per product per book', () => {
     expect(written.crm_product).toBe(platform.id);
   });
 
-  it('refuses moving an entry onto a product the book already prices', async () => {
+  it('price_book_entry_unique_update refuses moving an entry onto a product the book already prices', async () => {
     const moved = await entry({ crm_price_book: partner.id, crm_product: smb.id, list_price: 15000 });
     await expect(verify.hooks.run('crm_price_book_entry', 'update', { id: moved.id, crm_product: platform.id }, { as: admin }))
       .rejects.toMatchObject({ code: 'DUPLICATE_VALUE', status: 409 });

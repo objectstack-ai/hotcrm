@@ -217,7 +217,7 @@ describe('what still passes (#2344)', () => {
   });
 });
 
-describe('an edit that moves a member is checked like a create (#2344)', () => {
+describe('campaign_member_enrollment_gate_update: an edit that moves a member is checked like a create (#2344)', () => {
   it('moving a member to a Completed campaign is refused, and the member stays where it was', async () => {
     const open = await campaignOf('in_progress');
     const closed = await campaignOf('completed');
