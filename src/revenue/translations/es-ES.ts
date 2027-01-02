@@ -101,6 +101,21 @@ export const esES: TranslationData = {
         },
       },
     },
+    // A quote whose opportunity the person cannot edit, or cannot open (hotcrm#3286): one sentence, naming no opportunity and no owner.
+    quote_on_accepted: {
+      refusals: {
+        FORBIDDEN: {
+          message: 'Al aceptar esta cotización, su oportunidad se cierra como ganada, y usted no puede editar esa oportunidad. Pida al propietario de la oportunidad o a un gerente de ventas que acepte la cotización, o que comparta la oportunidad con usted para editarla.',
+        },
+      },
+    },
+    quote_accept_opportunity: {
+      refusals: {
+        FORBIDDEN: {
+          message: 'Al aceptar esta cotización, su oportunidad se cierra como ganada, y usted no puede editar esa oportunidad. Pida al propietario de la oportunidad o a un gerente de ventas que acepte la cotización, o que comparta la oportunidad con usted para editarla.',
+        },
+      },
+    },
     // One accepted quote per opportunity (hotcrm#3256).
     quote_one_accepted: {
       refusals: {

@@ -101,6 +101,21 @@ export const zhCN: TranslationData = {
         },
       },
     },
+    // A quote whose opportunity the person cannot edit, or cannot open (hotcrm#3286): one sentence, naming no opportunity and no owner.
+    quote_on_accepted: {
+      refusals: {
+        FORBIDDEN: {
+          message: '接受这张报价单会把它的商机关闭为赢单，而你不能编辑这个商机。请让商机的负责人或销售经理来接受这张报价单，或请他们把商机共享给你编辑。',
+        },
+      },
+    },
+    quote_accept_opportunity: {
+      refusals: {
+        FORBIDDEN: {
+          message: '接受这张报价单会把它的商机关闭为赢单，而你不能编辑这个商机。请让商机的负责人或销售经理来接受这张报价单，或请他们把商机共享给你编辑。',
+        },
+      },
+    },
     // One accepted quote per opportunity (hotcrm#3256).
     quote_one_accepted: {
       refusals: {

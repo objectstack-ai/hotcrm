@@ -101,6 +101,21 @@ export const jaJP: TranslationData = {
         },
       },
     },
+    // A quote whose opportunity the person cannot edit, or cannot open (hotcrm#3286): one sentence, naming no opportunity and no owner.
+    quote_on_accepted: {
+      refusals: {
+        FORBIDDEN: {
+          message: 'この見積で受注を確定すると商談が受注でクローズされますが、あなたにはその商談を編集する権限がありません。商談の所有者または営業マネージャーに受注の確定を依頼するか、商談を編集できるように共有してもらってください。',
+        },
+      },
+    },
+    quote_accept_opportunity: {
+      refusals: {
+        FORBIDDEN: {
+          message: 'この見積で受注を確定すると商談が受注でクローズされますが、あなたにはその商談を編集する権限がありません。商談の所有者または営業マネージャーに受注の確定を依頼するか、商談を編集できるように共有してもらってください。',
+        },
+      },
+    },
     // One accepted quote per opportunity (hotcrm#3256).
     quote_one_accepted: {
       refusals: {
