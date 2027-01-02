@@ -14,7 +14,7 @@ carrying its five modules beside it — service, revenue, marketing, Order to Ca
 | ObjectStack manifest id | `app.objectstack.hotcrm` |
 | Packages in the artifact | `app.objectstack.hotcrm` (`type: app`), `app.objectstack.hotcrm.service`, `app.objectstack.hotcrm.revenue`, `app.objectstack.hotcrm.marketing`, `app.objectstack.hotcrm.o2c`, `app.objectstack.hotcrm.expense` (`type: module`) |
 | Namespace | `crm` |
-| Current version | `7.2.0` |
+| Current version | `7.3.0` |
 | Publish artifact | output from `pnpm build` |
 
 The active repository is not released as separate scoped npm packages.

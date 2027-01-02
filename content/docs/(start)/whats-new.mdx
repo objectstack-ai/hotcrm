@@ -5,12 +5,13 @@ description: Recent releases, new capabilities, and what's coming next.
 
 # What's New
 
-## v7.2.0 — Latest release
+## v7.3.0 — Latest release
 
-**HotCRM 7.2.0** runs on **ObjectStack 19.1.0**. Its manifests still declare the `^19.0.0` protocol
+**HotCRM 7.3.0** runs on **ObjectStack 19.1.0**, as 7.2.0 did. Its manifests still declare the `^19.0.0` protocol
 range, but an ObjectStack 19.0 host refuses the release with `INVALID_ARTIFACT_PACKAGE_ENTRY`, because
 its metadata is written in forms only 19.1 reads: **move the host to ObjectStack 19.1.0 or later before
-installing it**, or none of its packages install and HotCRM is missing from the menu (#3035). **HotCRM 7.1.0** ran on **ObjectStack 19.0.0-next.3**, as 7.0.1 did, and
+installing it**, or none of its packages install and HotCRM is missing from the menu (#3035). A host that runs 7.2.0
+needs no platform change. **HotCRM 7.1.0** ran on **ObjectStack 19.0.0-next.3**, as 7.0.1 did, and
 also loaded on hosts at a later ObjectStack, which refused 7.0.1 and left HotCRM out of the menu. **HotCRM 7.0.1** ran on
 ObjectStack 19.0.0-next.3 across every `@objectstack/*` package, and
 its manifest still declared the `^19.0.0-next.2` protocol range, as 7.0.0's did; 7.0.0 ran on
@@ -24,11 +25,11 @@ ObjectStack 18.4.0; 6.1.2, 6.1.1 and 6.1.0 on
 ObjectStack 18.3.0 and 6.0.0 on ObjectStack
 18.0.0.
 
-**Scheduled work runs by default.** On ObjectStack 19.1.0 a deployment runs HotCRM's scheduled flows whenever `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` is unset; before, unset meant off. A deployment that never set the variable starts its SLA sweeps, quote and contract expiry, renewal tasks, reminders, forecast snapshots and campaign auto-completion after the upgrade, and they write records and send notifications. To keep them off, set `OS_AUTOMATION_SCHEDULED_WORK_ENABLED=false` before you upgrade. A deployment of several servers needs a shared cluster driver or the variable set to `false` on all but one. See [Scheduled automation](/docs/administration/automation#scheduled-automation).
+**Scheduled work runs by default since 7.2.0.** On ObjectStack 19.1.0 a deployment runs HotCRM's scheduled flows whenever `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` is unset; before, unset meant off. A deployment that never set the variable starts its SLA sweeps, quote and contract expiry, renewal tasks, reminders, forecast snapshots and campaign auto-completion after the upgrade, and they write records and send notifications. To keep them off, set `OS_AUTOMATION_SCHEDULED_WORK_ENABLED=false` before you upgrade. A deployment of several servers needs a shared cluster driver or the variable set to `false` on all but one. See [Scheduled automation](/docs/administration/automation#scheduled-automation).
 
-**Project Delivery leaves the package.** HotCRM installs the core and five modules. An environment that ran Project Delivery keeps its projects, timesheets and budgets in the database, deleted by nothing and read by nobody, and a person whose only role was Project Director, PMO, Project Manager or Project Team Member signs in with no role until an administrator gives them one. Expenses are sent without a project and go to the spender's manager. See [Enable and Disable Modules](/docs/administration/modules#project-delivery) (#3214).
+**Project Delivery left the package in 7.2.0.** HotCRM installs the core and five modules. An environment that ran Project Delivery keeps its projects, timesheets and budgets in the database, deleted by nothing and read by nobody, and a person whose only role was Project Director, PMO, Project Manager or Project Team Member signs in with no role until an administrator gives them one. Expenses are sent without a project and go to the spender's manager. See [Enable and Disable Modules](/docs/administration/modules#project-delivery) (#3214).
 
-**An environment on 7.1.0 reads "What 7.2.0 changes" alone.** An environment on 7.0.1 also reads "What 7.1.0 changes". An environment on 7.0.0 also reads "What 7.0.1 changes". An environment on 6.7.0 also reads "What 7.0.0 changes". An environment on 6.6.0 also reads "What 6.7.0 changes". An environment on 6.5.0 also reads
+**An environment on 7.2.0 reads "What 7.3.0 changes" alone.** An environment on 7.1.0 also reads "What 7.2.0 changes". An environment on 7.0.1 also reads "What 7.1.0 changes". An environment on 7.0.0 also reads "What 7.0.1 changes". An environment on 6.7.0 also reads "What 7.0.0 changes". An environment on 6.6.0 also reads "What 6.7.0 changes". An environment on 6.5.0 also reads
 "What 6.6.0 changes", and one on 6.4.0 reads "What 6.5.0 changes" as well. 6.4.0 was the first
 version published since 6.2.0; 6.2.1 and 6.3.0 were cut
 in the repository but never published, so an environment still on 6.2.0 also reads "What 6.4.0
@@ -38,6 +39,32 @@ changes", "What 6.3.0 changes" and "What 6.2.1 changes" below, and their checks.
 > release and the v1.0 launch included, is [`CHANGELOG.md`](https://github.com/objectstack-ai/hotcrm/blob/main/CHANGELOG.md) in the
 > repository, compiled from the `.changeset/` entry every pull request adds. That file is the
 > record; this page summarises the recent releases for a reader deciding whether to upgrade.
+
+### What 7.3.0 changes
+
+- **The Service and Marketing apps are hidden, not removed.** They leave everybody's app list, and with them
+  the Cases and Campaign Members tabs and an opportunity's Campaign. All data, rights and links stay, and an
+  administrator can bring an app back. Count their recent records before you upgrade (see
+  [Service and Marketing are hidden](/docs/administration/modules#hidden-apps)).
+- **A shorter Sales menu.** A sales rep sees 4 groups and 17 entries, with one Opportunities entry and one for
+  all reports. Approvals waiting for you are on the home page.
+- **Accepting a quote.** An opportunity has one accepted quote, a Closed Lost one takes none, and whoever
+  accepts must be able to edit the opportunity. Product lines keep their order from the opportunity to the
+  order, and **Print Quote** is hidden until the quote's approval and its opportunity's are through.
+- **Invoicing follows the order.** An invoice, payment, invoice request or payment plan step belongs to the
+  owner of its order. The new owner of an order submits and cancels its invoice requests, and nobody else but
+  the person who asked and an administrator changes the order on one.
+- **Groups of companies.** Managers, finance, marketing and service see the records of the company they hold
+  their position in, and at the top unit those of every company. With one company nobody sees less.
+- **Leads and accounts.** New leads go to the rep with the fewest open leads, contact and lead imports match an
+  email whatever its letter case, and the Enterprise Accounts list goes by Customer Tier.
+
+**Upgrading:** every row is kept. From 7.2.0 there is no platform to move and no database command to run,
+unless the organization has several companies: then `os migrate owning-companies` runs, also if it ran before. An
+environment on 7.1.0 or earlier also does the twelve steps of 7.2.0. The steps are numbered, in the order
+they are run, at the top of the 7.3.0 section of the changelog, followed by who loses which right.
+
+The full list is the 7.3.0 section of [`CHANGELOG.md`](https://github.com/objectstack-ai/hotcrm/blob/main/CHANGELOG.md).
 
 ### What 7.2.0 changes
 

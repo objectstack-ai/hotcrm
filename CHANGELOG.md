@@ -1,5 +1,62 @@
 # Changelog
 
+## 7.3.0
+
+Requires ObjectStack 19.1.0 or later, as 7.2.0 did: a host on ObjectStack 19.0 refuses this release and installs nothing, so upgrade the platform first.
+
+**Must read before upgrading.** The Service and Marketing apps are hidden (#3303), a few rights change (listed below), and in a group of companies managers and finance see their own company's records (#3069). Steps, in order:
+
+1. Before upgrading, with the System Administrator set, count in **Service → Cases**, view All Cases, the cases whose Case Origin is Web and those created in the last 90 days, and in **Marketing → Campaigns** the campaigns created in the last 90 days, leaving out sample data (38 cases, 10 of them Web, and 7 campaigns). If any are left, a team still uses that app: plan with whoever looks after HotCRM for you to bring it back in step 5 (#3303).
+2. Coming from 7.1.0 or earlier: now do the twelve steps at the top of the 7.2.0 notes (https://github.com/objectstack-ai/hotcrm/blob/main/CHANGELOG.md), in their order, installing 7.3.0 where its step 2 upgrades HotCRM. With several companies, let nobody work in the app until its step 3 is done and each position you assigned has its unit, as in step 3: until then a record without a company is reached only from the top unit and by its owner (#3069). Then go on at step 5.
+3. Coming from 7.2.0 with several companies: run `os migrate owning-companies`, then again with `--apply`, even if you did at 7.2.0 (hosted: ask your host): web leads that came in since have no company, and their rep's managers would lose them. Then give each position you assigned its business unit, on its **Members** tab in **Setup → Access & Sharing → Positions**. Head-office staff get the top unit: in a head-office department they reach no company's records (#3069).
+4. Coming from 7.2.0: upgrade HotCRM. The platform stays, and there is no database command to run; a self-run server adds two quote columns when it starts (#3209).
+5. Straight after: the platform administrator brings back an app a team still uses, with the script in the Admin Manual, *Go-Live Checklist*, step 8, or at https://hotcrm.com/docs/administration/modules#hidden-apps. If Service stays hidden, they switch **Contact Support** off in **Setup → Integrations & Developer → Public Forms**: left on, it takes cases that nobody has a list for (#3303).
+6. Your own copies of the HotCRM permission sets keep View All and Modify All. In a group, change them by hand if they should follow the company (#3069).
+7. Set Customer Tier to Enterprise on your enterprise customers: the **Enterprise Accounts** list now goes by tier, and new accounts start as SMB (#3258).
+8. Look for accepted quotes whose opportunity is still open, and close those opportunities as won (#3286).
+9. Before the next contact or lead import, type again in lower case any email still stored with capitals, and save it; otherwise the row creates a second record (#3005).
+10. Integrations. One signing in as a person moves a quote to another opportunity and accepts it in two requests, in that order (#3287); one signing in as a sales manager sends a contract's account as its id (#3069). A billing hand-off in use keeps its old content until you restore the package original and enter the address and the secret again: first let the receiver accept `"version": 2` and its new company fields (#3068, #3129).
+
+**Who loses what.** The rules on quotes hold for administrators and imports too.
+
+- Accepting a quote takes the right to edit its opportunity: a sales rep cannot accept one on a colleague's opportunity they may not edit, and a sales manager cannot accept one on a colleague's **Private** opportunity (#3286). One save can no longer accept a quote and move it to another opportunity (#3287).
+- An opportunity has one accepted quote, and a Closed Lost one takes none. A further sale is a new opportunity; an opportunity that already has two keeps them (#3256).
+- The order, contract and account of a saved invoice request are changed only by the person in Requested By, the request's owner or an organization or platform administrator; the System Administrator set alone is not enough (#3288).
+- Nobody changes the owner of an invoice, payment, invoice request or payment plan step by hand, and Accounts Receivable no longer changes that of an invoice line or of billing info through the API (#3069).
+- A sales manager can delete a record without an owner only once it has one (#3069).
+
+### Groups of companies
+
+- Sales managers, sales leadership, finance, accounts receivable, marketing users, service agents and service directors reach the colleagues' leads, accounts, opportunities, activities, cases, forecasts and expenses their role reads in the company they hold the position in; held at the top unit, in every company. Quotes, orders, contracts, invoices and payments still follow the customer. With one company nobody sees less. The companies are not walled off: active customers, forecasts, large deals, critical cases, territories, campaigns and the recycle bin still cross them (#3069).
+- A new lead without an owner belongs to no company, also after a rep takes it: of the sales managers, only those at the top unit reach it, until it is converted or given one with **Move to Another Company** or step 3's command (#3069).
+- Quotes, orders, contracts, invoice requests and invoices have the view **Seller Is Not the Owning Company**, and the billing hand-offs name the companies (#3068).
+
+### Menus and apps
+
+- Service and Marketing leave the app list, and with them the Cases and Campaign Members tabs and an opportunity's Campaign. All data, links and rights stay, and case escalation, the SLA check, campaign completion and the web forms keep running, also on old open cases and campaigns: close those, or switch the flows off in App Studio. Service staff keep only the Expenses app. Only people in a marketing position are offered **Add to Campaign** (#3303).
+- A sales rep's Sales menu has 4 groups and 17 entries. One **Opportunities** entry opens on a rep's own open deals and on all open deals for managers and the others who have it; **All Reports** replaces seven entries; **Invoice Requests** opens on those you created (#3260, #3304).
+- No longer in the Sales menu: the Inbox (approvals waiting for you are under **Approvals** on the page that lists your apps), My Leads, Events, My Red Reversal Requests, the CRM Overview and Product Catalog dashboards and the knowledge articles (keep a link), the Revenue and Order to Cash manuals (help button, All documentation), and, for whoever may not change prices, the price books (#3304).
+- The listing, the README, the website and the docs describe three apps: Sales, Order to Cash and Expenses (#3313).
+
+### Quotes and orders
+
+- **Print Quote** is hidden until the quote's approval and its opportunity's are through, and **Print Status** says why. Quotes saved earlier keep the button, unless their approval is pending, until their price or an approval next changes (#3209, #3205).
+- Product lines keep their order from opportunity to quote to order (#3129); quotes with many lines save faster (#3175).
+- A deleted contact or opportunity named on a settled quote, a closed opportunity or a converted lead can be restored again (#3192).
+
+### Invoicing and contracts
+
+- An invoice, payment, invoice request or plan step belongs to the owner of its order, else of its contract or account, and follows when that one gets a new owner. Records saved earlier keep theirs until then (#3069).
+- The new owner of an order submits and cancels its invoice requests, and the approval starts with their own manager; a request already In Approval stays with its approvers (#3288).
+- An invoice request's Contract picker lists only Activated, Expired and Terminated contracts (#3249).
+- The contract list **Ended, to follow up** shows contracts that ended in the last 90 days (#3259).
+
+### Leads, imports and demo data
+
+- New leads go to the rep with the fewest open leads, and the lead score knows more personal mailboxes; saved scores stay (#3257).
+- Contact and lead imports match an email whatever its letter case (#3005).
+- On a fresh install the sample Acme renewal quote prints (#3271); `pnpm demo:staff` hands sample quotes, contracts and orders to the rep (#3069, #3285).
+
 ## 7.2.0
 
 Requires ObjectStack 19.1.0 or later. A host on ObjectStack 19.0 refuses this release with `INVALID_ARTIFACT_PACKAGE_ENTRY` and installs none of its six packages: a 19.0 install upgrades the platform first, then HotCRM. The manifests keep `^19.0.0`, as 19.1 is still protocol 19 (#3035).

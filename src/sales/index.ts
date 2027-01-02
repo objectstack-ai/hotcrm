@@ -92,7 +92,7 @@ export const createHotCrmAppStack = (
     manifest: {
       id: 'app.objectstack.hotcrm',
       namespace: 'crm',
-      version: '7.2.0',
+      version: '7.3.0',
       type: 'app',
       name: 'HotCRM',
       description: 'Leads, orders, cash and expenses in one open-source business system. Three apps: Sales, Order to Cash and Expenses. Order to Cash tracks orders, invoices and payments, and is not an accounting ledger. Change it with AI when your business changes. Let your own AI agents work in it with each user\'s permissions.',

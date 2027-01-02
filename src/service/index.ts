@@ -138,7 +138,7 @@ export const createHotCrmServiceStack = (
     // own. Bump it with the app package's and `package.json` —
     // `test/docs-declared-versions.test.ts` holds all three, and the range
     // below, to one value.
-    version: '7.2.0',
+    version: '7.3.0',
     type: 'module',
     description: 'HotCRM support module — cases, knowledge articles, and the SLA surface.',
     // The same protocol as the app package (ADR-0087 handshake); bump it with
@@ -146,7 +146,7 @@ export const createHotCrmServiceStack = (
     // exactly as the app's is.
     engines: { protocol: '^19.0.0' },
     // The App package this module extends.
-    dependencies: { 'app.objectstack.hotcrm': '^7.2.0' },
+    dependencies: { 'app.objectstack.hotcrm': '^7.3.0' },
 
     // No `navigationContributions` since hotcrm#3304: this package's entries
     // live in its own app, the Service app (`./apps/service.app.ts`, #2417),

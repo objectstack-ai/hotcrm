@@ -10,7 +10,7 @@
 
 ## Summary
 
-HotCRM is a single ObjectStack marketplace app at version `7.2.0`, shipped as one release artifact carrying six packages in the namespace `crm` (ADR-0130 D4). The app manifest — id `app.objectstack.hotcrm`, the artifact's own identity — is defined in [`src/sales/index.ts`](../src/sales/index.ts); the five modules in [`src/service/index.ts`](../src/service/index.ts), [`src/revenue/index.ts`](../src/revenue/index.ts), [`src/marketing/index.ts`](../src/marketing/index.ts), [`src/o2c/index.ts`](../src/o2c/index.ts) (Order to Cash) and [`src/expense/index.ts`](../src/expense/index.ts) (Expenses); [`objectstack.config.ts`](../objectstack.config.ts) composes the six. Project Delivery is not packaged since hotcrm#3214: its code is kept outside the build in [`parked/project-delivery/`](../parked/project-delivery/README.md).
+HotCRM is a single ObjectStack marketplace app at version `7.3.0`, shipped as one release artifact carrying six packages in the namespace `crm` (ADR-0130 D4). The app manifest — id `app.objectstack.hotcrm`, the artifact's own identity — is defined in [`src/sales/index.ts`](../src/sales/index.ts); the five modules in [`src/service/index.ts`](../src/service/index.ts), [`src/revenue/index.ts`](../src/revenue/index.ts), [`src/marketing/index.ts`](../src/marketing/index.ts), [`src/o2c/index.ts`](../src/o2c/index.ts) (Order to Cash) and [`src/expense/index.ts`](../src/expense/index.ts) (Expenses); [`objectstack.config.ts`](../objectstack.config.ts) composes the six. Project Delivery is not packaged since hotcrm#3214: its code is kept outside the build in [`parked/project-delivery/`](../parked/project-delivery/README.md).
 
 ## ObjectStack Validation
 
@@ -18,7 +18,7 @@ The summary `pnpm validate` prints — every figure read straight off the stack 
 loader registers:
 
 ```text
-HotCRM v7.2.0
+HotCRM v7.3.0
 Data: 36 Objects  703 Fields
 UI: 5 Apps  30 Views  2 Pages  6 Dashboards  10 Reports  76 Actions
 Logic: 69 Flows
