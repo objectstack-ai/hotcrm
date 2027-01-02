@@ -123,7 +123,7 @@ The rep then reviews the draft and, when it is ready to go out, prints it with *
 
 ## Sending a quote to the customer
 
-HotCRM prints the quote for you; sending it is still yours. On the quote's record page, choose **Print Quote** from the **⋯** menu (it is also in the row menu of the quote list). HotCRM lays the quote out as a document — the company that sells, with its legal name and tax number (see [The seller company](/docs/sales/contracts#the-seller-company)), the account and contact, the line items, the pricing and the terms, with a page number on every sheet — and your browser downloads the PDF, named after the quote. Nothing is filed on the quote. Send the PDF to the customer.
+HotCRM prints the quote for you; sending it is still yours. On the quote's record page, choose **Print Quote** from the **⋯** menu (from the quote list, it is also in the **⋯** menu of the side panel a row opens). HotCRM lays the quote out as a document — the company that sells, with its legal name and tax number (see [The seller company](/docs/sales/contracts#the-seller-company)), the account and contact, the line items, the pricing and the terms, with a page number on every sheet — and your browser downloads the PDF, named after the quote. Nothing is filed on the quote. Send the PDF to the customer.
 
 **The document carries only what the customer should read.** Its pricing runs from the subtotal through the discount, tax and shipping to the total. The discount approval, the price book, the quote's status and the internal notes stay on the quote's own page and are not printed.
 
@@ -131,7 +131,9 @@ HotCRM prints the quote for you; sending it is still yours. On the quote's recor
 
 The move to *Presented* is an ordinary save made by you, so the [Built-in rules](#built-in-rules) still apply: **Mark Presented** on a quote with no **Contact** is refused and names **Contact**, and so is a quote that needs approval and has none, or one whose approval is still pending (see [Quote approval](#quote-approval)).
 
-**Print Quote** is offered to anyone who can open the quote, a read-only user included. You can still record the status of an *In Review* quote by hand: **Edit** the quote, set **Status** to *Presented* and click **Update** — the same contact rule applies. Neither way emails anyone.
+**Print Quote** is offered to anyone who can open the quote, a read-only user included, unless an approval holds the quote. It is not shown, for anyone, administrators included, while the quote's opportunity needs its Large Deal Approval and does not have it, or while the quote needs its own approval (see [Quote approval](#quote-approval)) and does not have it, its approval still pending, rejected, or exceeded by a later change. The quote's **Print Status** gives the reason in a sentence: *The opportunity this quote belongs to must be approved before the quote can be printed.* or *This quote must be approved before it can be printed.* When neither needs approval, or both are approved, the button is there at every status, a *Draft* included. A quote saved before this release keeps its button until its price, its approval or its opportunity's approval next changes, unless its quote approval is pending. Only the button is hidden.
+
+You can still record the status of an *In Review* quote by hand: **Edit** the quote, set **Status** to *Presented* and click **Update** — the same contact rule applies. Neither way emails anyone.
 
 To write the covering email inside HotCRM, use **Send Email** on the customer's contact record. You type the subject and body yourself, nothing is attached, and the message leaves only if your deployment has outgoing mail set up (see [Email & Calendar](/docs/guides/email-and-calendar)). The AI assistant can draft that text for you — *"Draft a cover note for this quote"* — and hands it back for you to paste; it does not send anything.
 

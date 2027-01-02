@@ -133,9 +133,29 @@ back to **Draft**, where its fields and lines can be edited again.
 
 ## Printing a quote
 
-**Print Quote**, on the quote and in the quote list's row menu, prints the quote
+**Print Quote**, on the quote and, from the quote list, in the ⋯ menu of the
+side panel a row opens, prints the quote
 as a document, and your browser downloads the PDF, named after the quote.
 Nothing is filed on the quote. Anyone who can open the quote can print it.
+
+**Print Quote** is not shown while an approval holds the quote, for everyone,
+administrators included. The quote's **Print Status** says why:
+
+- *The opportunity this quote belongs to must be approved before the quote can
+  be printed.* The opportunity needs its Large Deal Approval and does not have it.
+- *This quote must be approved before it can be printed.* The quote needs its own
+  approval (see Quote approval above) and does not have it: it was never
+  approved, its approval is pending or was rejected, or it was changed beyond
+  what was approved.
+
+When neither needs approval, or both are approved, the button is there at
+every status, a **Draft** included. **Print Status** follows every change to
+the quote's price, its approval and its opportunity's approval, except a change
+made to many quotes at once (a bulk update): it leaves Print Status as it was
+until the quote is next saved on its own. A quote saved
+before this release keeps its button until its next such change, unless its
+quote approval is pending. Only the
+button is hidden.
 
 The header names the company that sells, with its tax number. In a group of
 companies that is the quote's **Seller Company**, which you can change in Edit;

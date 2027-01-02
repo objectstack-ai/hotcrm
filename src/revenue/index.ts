@@ -13,7 +13,7 @@ import { ProductCatalogDashboard } from './dashboards/index.js';
 import { ProductDataset } from './datasets/index.js';
 import {
   PriceBookAddProductsFlow, QuoteAcceptedContractDraftFlow, QuoteAcceptedOrderFlow, QuoteDiscountApprovalFlow,
-  QuoteExpirationFlow, QuoteGenerationFlow, WonNetAmountBackfillFlow, OpportunityApprovedAdvanceFlow,
+  QuoteExpirationFlow, QuoteGenerationFlow, WonNetAmountBackfillFlow, OpportunityApprovedAdvanceFlow, QuotePrintStatusSyncFlow,
 } from './flows/index.js';
 import {
   OpportunityLineItem, PriceBook, PriceBookEntry, Product, Quote, QuoteLineItem,
@@ -55,6 +55,8 @@ export const revenueFlows = [
   QuoteAcceptedOrderFlow, QuoteAcceptedContractDraftFlow,
   // An approved large deal with a quote moves to Proposal (hotcrm#3206).
   OpportunityApprovedAdvanceFlow,
+  // An opportunity's approval reaches its quotes' Print Status (hotcrm#3209).
+  QuotePrintStatusSyncFlow,
 ];
 
 /**

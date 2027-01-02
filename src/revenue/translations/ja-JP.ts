@@ -8,6 +8,7 @@ import { CONTRACT_DRAFT_NODE_IDS } from '../../sales/flows/_contract-draft';
 // `_thresholds.ts` alone (#1711).
 import { QUOTE_DISCOUNT_APPROVAL_PERCENT, QUOTE_DISCOUNT_CEILING } from '../../sales/objects/_thresholds';
 import { WON_NET_SWEEP_LIMIT } from '../flows/won-net-amount-backfill.flow';
+import { QUOTE_PRINT_SYNC_LIMIT } from '../flows/quote-print-status-sync.flow';
 
 /**
  * 日本語 (ja-JP) — the revenue module's own translations: every row whose
@@ -394,6 +395,12 @@ export const jaJP: TranslationData = {
         approval_discount: { label: '実質割引率 (%)', help: 'レビューに提出したときの、各明細の標準価格に対する最も深い割引率（明細の割引と見積全体の割引を含む）。標準価格のない明細があるか明細がない場合は空です。' },
         opportunity_approved_amount: { label: '商談の承認金額', help: 'レビューに提出したときの商談の承認金額。商談が承認されていなければ 0 です。' },
         approved_subtotal: { label: '承認された小計', help: '前回の承認で承認された小計。これより高い小計には改めて承認が必要です。' },
+        print_status: {
+          label: '印刷状態',
+          help: 'この見積で「見積書を印刷」を表示するかどうか。商談が大口商談承認を必要としてまだ承認されていない場合、または見積が承認を必要としてまだ承認されていない場合は、承認後に印刷できます。',
+          options: { printable: '印刷できます', opportunity_unapproved: 'この見積の商談が承認されるまで、見積は印刷できません。', quote_unapproved: 'この見積は承認されるまで印刷できません。' },
+        },
+        opportunity_needs_approval: { label: '商談の承認待ち', help: '見積の商談が大口商談承認を必要とし、まだ承認されていない間は「はい」です。' },
         submitted_by: { label: '申請者', help: 'この見積を承認申請した人。' },
         tax: { label: '税額' },
         shipping_handling: { label: '配送・手数料' },
@@ -559,6 +566,11 @@ export const jaJP: TranslationData = {
     },
     quote_accepted_order: {
       label: '承認済みの見積から注文を作成',
+    },
+    quote_print_status_sync: {
+      refusals: {
+        end_truncated: { message: `この実行は商談の未完了の見積を ${QUOTE_PRINT_SYNC_LIMIT} 件読みました。一回の実行で読める上限のため、残りの見積は印刷できるかどうかがまだ更新されていないかもしれません。次に価格か承認が変わったときに判定し直されます。` },
+      },
     },
     won_net_amount_backfill: {
       refusals: {
