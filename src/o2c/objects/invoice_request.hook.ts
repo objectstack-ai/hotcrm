@@ -10,6 +10,9 @@ import { createSellerCompanyHook } from '../../sales/objects/_seller-company';
  * The invoice request's hooks (hotcrm#3054, part of #3050), in the order they
  * run on a save:
  *
+ *   40 `invoice_request_source_guard`   — who may change the order, the
+ *                                          contract or the account of a
+ *                                          stored request
  *   50 `invoice_request_row_stamp`      — account and contract from the order,
  *                                          account from the contract (`_row-stamp.ts`)
  *   60 `invoice_request_billing`         — the account's Default Billing Info,
@@ -31,6 +34,73 @@ import { createSellerCompanyHook } from '../../sales/objects/_seller-company';
  * or releases a hold refreshes the quota of the requests In Approval on the
  * same order or contract.
  */
+
+/**
+ * Who changes what a stored request is for (hotcrm#3288): its order, its
+ * contract and its account are chosen by the person who requested it, its
+ * owner, or an administrator.
+ *
+ * Judged on what the write itself names, so it runs before the row stamp
+ * (50), which fills the contract and the account in: a colleague's save of
+ * anything else passes, also one that sends the same three back unchanged:
+ * they are taken out of it, so the stamp fills nothing in on that save. A write
+ * by filter has no stored row to compare with and is refused when it
+ * names one of them. A system write is not judged.
+ */
+const invoiceRequestSourceGuard: Hook = {
+  name: 'invoice_request_source_guard',
+  object: 'crm_invoice_request',
+  events: ['beforeUpdate'],
+  priority: 40,
+  description: 'Let only the requester, the owner or an administrator change the order, the contract or the account of a stored request.',
+  refusals: {
+    FORBIDDEN: {
+      message: 'Only the person who requested this invoice, or its owner, can change its order, contract or account.',
+      status: 403,
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope (#1075). Mirrored from `src/sales/objects/_refusal.ts` because a
+    // lowered body has no module scope and `extractHookBody` THROWS on an
+    // import; `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
+    function refId(value: unknown): string {
+      if (typeof value === 'string') return value;
+      if (value && typeof value === 'object' && typeof (value as Record<string, unknown>).id === 'string') {
+        return String((value as Record<string, unknown>).id);
+      }
+      return '';
+    }
+    const { input } = ctx;
+    const userId = ctx.user?.id ? String(ctx.user.id) : '';
+    if (!input || userId === '' || ctx.session?.isSystem) return;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const named = ['crm_sales_order', 'crm_contract', 'crm_account'].filter((key) => key in input);
+    if (!named.length || refId(previous.requested_by) === userId || refId(previous.owner_id) === userId) return;
+    const positions = (ctx.session?.positions ?? []) as string[];
+    const ADMIN_IDENTITIES = ['platform_admin', 'org_owner', 'org_admin'];
+    if (positions.some((p) => ADMIN_IDENTITIES.includes(p))) return;
+    if (named.some((key) => refId(input[key]) !== refId(previous[key]))) {
+      throw refuse('Only the person who requested this invoice, or its owner, can change its order, contract or account.', 'FORBIDDEN', 403);
+    }
+    for (const key of named) delete input[key];
+  },
+};
 
 /** The account stamp — see `_row-stamp.ts`. A request carries no source, so Synced At never applies. */
 const invoiceRequestRowStamp: Hook = createO2cRowStamp('crm_invoice_request', 'invoice_request_row_stamp');
@@ -294,9 +364,14 @@ const invoiceRequestRegistration: Hook = {
  * Invoiced and Invoiced, a seed) is not judged here.
  *
  *   - **Create** — the person who creates a request is its **Requested By**.
- *   - **Submit** (→ In Approval, from Draft, Rejected or Withdrawn) and
- *     **Withdraw** (→ Withdrawn, from In Approval) — the requester's.
- *   - **Cancel** — the requester's on a Draft, Rejected or Withdrawn request;
+ *   - **Withdraw** (→ Withdrawn, from In Approval) — the requester's. While
+ *     its approval is open that is the approval's Recall, the submitter's or an
+ *     administrator's.
+ *   - **Submit** (→ In Approval, from Draft, Rejected or Withdrawn) — the
+ *     requester's and the owner's (hotcrm#3288): a request follows its order to
+ *     a new owner, who carries it on. The owner who submits becomes **Requested By**, before the
+ *     approval reads whose manager is asked; an administrator does not.
+ *   - **Cancel** — theirs on a Draft, Rejected or Withdrawn request;
  *     finance's (the `crm_ar_accountant` and `crm_finance_controller`
  *     positions) on one To Invoice, with a Cancellation Reason (the field's
  *     `requiredWhen`).
@@ -324,10 +399,10 @@ const invoiceRequestStatusGuard: Hook = {
   object: 'crm_invoice_request',
   events: ['beforeInsert', 'beforeUpdate'],
   priority: 70,
-  description: 'Stamp the requester; let the requester submit, withdraw and cancel, and finance cancel and complete; require a line to submit.',
+  description: 'Stamp the requester; let the requester and the owner submit and cancel, and finance cancel and complete; require a line to submit.',
   refusals: {
     FORBIDDEN: {
-      message: 'Only the person who requested this invoice can submit, withdraw or cancel it.',
+      message: 'Only the person who requested this invoice, or its owner, can submit or cancel it.',
       status: 403,
       reasons: {
         approval_decides: { message: 'An invoice request is approved or rejected by its approvers, from their Inbox, once it is submitted.' },
@@ -391,12 +466,14 @@ const invoiceRequestStatusGuard: Hook = {
       const FINANCE = ['crm_ar_accountant', 'crm_finance_controller'];
       const admin = positions.some((p) => ADMIN_IDENTITIES.includes(p));
       const finance = positions.some((p) => FINANCE.includes(p));
+      const owner = refId(previous.owner_id) === userId;
       const requester = refId(previous.requested_by) === userId;
+      const theirs = owner || requester;
       const deny = (reason: string, message: string): Error =>
         Object.assign(refuse(message, 'FORBIDDEN', 403), reason ? { reason } : {});
-      const REQUESTER_ONLY = 'Only the person who requested this invoice can submit, withdraw or cancel it.';
+      const THEIRS_ONLY = 'Only the person who requested this invoice, or its owner, can submit or cancel it.';
       if (!admin && ctx.event === 'beforeUpdate') {
-        if ((next === 'in_approval' || next === 'withdrawn') && !requester) throw deny('', REQUESTER_ONLY);
+        if ((next === 'in_approval' && !theirs) || (next === 'withdrawn' && !requester)) throw deny('', THEIRS_ONLY);
         if (next === 'to_invoice' || next === 'rejected') {
           throw deny('approval_decides', 'An invoice request is approved or rejected by its approvers, from their Inbox, once it is submitted.');
         }
@@ -407,12 +484,13 @@ const invoiceRequestStatusGuard: Hook = {
           if (prior === 'to_invoice' && !finance) {
             throw deny('finance_cancels', 'A request that is To Invoice is cancelled by finance (Accounts Receivable or Finance Controller), with a reason.');
           }
-          if (prior !== 'to_invoice' && !requester) throw deny('', REQUESTER_ONLY);
+          if (prior !== 'to_invoice' && !theirs) throw deny('', THEIRS_ONLY);
         }
         if (next === 'invoiced' && !finance) {
           throw deny('finance_completes', 'Only finance (Accounts Receivable or Finance Controller) completes the invoicing of a request.');
         }
       }
+      if (next === 'in_approval' && owner) input.requested_by = userId;
       if (next === 'invoiced') input.invoicing_completed_at = new Date().toISOString();
     }
 
@@ -765,4 +843,4 @@ const invoiceRequestAccountApproval: Hook = {
 /** Take the seller of the order or the contract the request is made from (hotcrm#3066). */
 const invoiceRequestSellerCompany = createSellerCompanyHook('crm_invoice_request', 'invoice_request_seller_company');
 
-export default [invoiceRequestRowStamp, invoiceRequestBilling, invoiceRequestRegistration, invoiceRequestStatusGuard, invoiceRequestQuota, invoiceRequestAccountApproval, invoiceRequestOwnerFromSource, invoiceRequestQuotaRefresh, invoiceRequestSellerCompany];
+export default [invoiceRequestSourceGuard, invoiceRequestRowStamp, invoiceRequestBilling, invoiceRequestRegistration, invoiceRequestStatusGuard, invoiceRequestQuota, invoiceRequestAccountApproval, invoiceRequestOwnerFromSource, invoiceRequestQuotaRefresh, invoiceRequestSellerCompany];

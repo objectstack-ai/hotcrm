@@ -80,14 +80,17 @@ type FlowNode = Flow['nodes'][number];
  * - **Approved** — once Accounts Receivable approves and the request is To
  *   Invoice, everyone holding Accounts Receivable is told it is in their To
  *   Invoice queue (`notify_to_invoice`, template `crm.invoice_request_to_invoice`).
- * - **Rejected** — at any level, the requester is told, with the comment the
+ * - **Rejected** — at any level, the requester is told, and the owner when that
+ *   is somebody else now (the order changed hands, hotcrm#3288), with the comment the
  *   approver gave and the request to correct and send again or cancel
  *   (`notify_rejected`, `crm.invoice_request_rejected`; hotcrm#3229). A
  *   rejected request is sent again, so the request carries one `reject`
  *   action per run: the one read (`get_rejection`) is on the approval step
  *   of this run that rejected (`REJECTING_STEP_REQUEST`).
- * - **Recalled** — nobody: the requester withdrew it themselves, as on the
- *   account and the opportunity approvals.
+ * - **Recalled** — nobody by this flow. The platform tells the approver it
+ *   waited on, and the submitter when an administrator recalled it. The new
+ *   owner of an order does not recall: the recall stays with the submitter and
+ *   an administrator (decision 8298728259 on hotcrm#3288).
  *
  * The requester hears of each outcome once (hotcrm#3228). A rejection is this
  * flow's notice alone: every step says `outcomeNotice: 'flow_on_reject'`, so
@@ -340,6 +343,15 @@ export const twoLevelApprovalFlow = (o: TwoLevelApproval): Flow => {
   };
 };
 
+/**
+ * Who hears of a request: Requested By and its owner (hotcrm#3288); the
+ * platform tells a person named twice once. `requestRecord` holds the request as it is now.
+ */
+export const REQUESTER_AND_OWNER = cel`!has(vars.requestRecord) || vars.requestRecord == null ? []
+  : !has(vars.requestRecord.owner_id) || vars.requestRecord.owner_id == null || vars.requestRecord.owner_id == "" ? [vars.requestRecord.requested_by]
+  : !has(vars.requestRecord.requested_by) || vars.requestRecord.requested_by == null || vars.requestRecord.requested_by == "" ? [vars.requestRecord.owner_id]
+  : [vars.requestRecord.requested_by, vars.requestRecord.owner_id]`;
+
 /** The request, by its number, for the notices. */
 const NOTICE_DATA = { number: cel`has(record.request_number) ? record.request_number : ""` };
 
@@ -407,11 +419,24 @@ export const InvoiceRequestApprovalFlow: Flow = twoLevelApprovalFlow({
       },
     },
     {
+      // Read back: `record` is the request as submitted, and its order may
+      // have changed hands since (hotcrm#3288).
+      id: 'get_people',
+      type: 'get_record',
+      label: 'Get Requester and Owner',
+      config: {
+        objectName: 'crm_invoice_request',
+        filter: { id: cel`record.id`, organization_id: cel`record.organization_id` },
+        fields: ['id', 'requested_by', 'owner_id'],
+        outputVariable: 'requestRecord',
+      },
+    },
+    {
       id: 'notify_rejected',
       type: 'notify',
       label: 'Notify Requester — Rejected',
       config: {
-        recipients: [cel`has(record.requested_by) ? record.requested_by : null`],
+        recipients: [REQUESTER_AND_OWNER],
         channels: ['inbox'],
         severity: 'warning',
         topic: 'invoice_request_rejected',

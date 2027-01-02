@@ -2,7 +2,7 @@
 
 import { P } from '@objectstack/spec';
 import type { Hook, HookContext } from '@objectstack/spec/data';
-import type { HookApi } from '../../sales/objects/_hook-api';
+import type { HookApi, HookLogContext } from '../../sales/objects/_hook-api';
 import { createSellerCompanyHook } from '../../sales/objects/_seller-company';
 
 /**
@@ -27,8 +27,10 @@ import { createSellerCompanyHook } from '../../sales/objects/_seller-company';
  *   `subtotal`, and on an unsettled quote's update that carries a pricing
  *   input — the quote header's one formula (#2083), and the only writer of
  *   those two `readonly` fields (#2110).
- * - On `accepted`, pushes the linked opportunity to `closed_won`
- *   (`quote_on_accepted`). What else an acceptance sets in motion is two
+ * - On `accepted`, pushes the linked opportunity to `closed_won`, or refuses the
+ *   acceptance of a person who cannot edit it (`quote_on_accepted`), or cannot
+ *   open it (`quote_accept_opportunity`, hotcrm#3286, which also refuses a
+ *   change of the opportunity in the accepting save, hotcrm#3287). What else an acceptance sets in motion is two
  *   packaged flows an administrator switches (hotcrm#2558): the order
  *   (`quote_accepted_order`, on) and the contract draft
  *   (`quote_accepted_contract_draft`, off), both in `../flows/`. The draft
@@ -528,6 +530,27 @@ const quoteValidation: Hook = {
  * own guards and an approval's record lock judge it as they always have. A deal an
  * approval holds is refused at the acceptance itself (`quote_workflow`), so this
  * write no longer meets that lock on a user's acceptance.
+ *
+ * ## An acceptance that cannot close the deal is refused (hotcrm#3286)
+ *
+ * A quote follows its account and a deal is its owner's, so the person who
+ * accepts may only read the deal, or not open it at all. The acceptance used to
+ * stand and the refused close went to the log: an Accepted quote with an order,
+ * beside an open deal, and nobody told. So the hook is blocking, and a person
+ * whose close the platform refuses for want of the right to edit the deal has
+ * the acceptance refused: both writes roll back, the quote stays Presented and
+ * no order is made.
+ *
+ * - The right is the platform's own answer to the close itself, sharing
+ *   included, never a comparison of owners made here. ⛔ Not elevated: an
+ *   elevated close would pass the deal's approval lock.
+ * - A deal the person can open that is closed already needs no edit, so it
+ *   still takes its first acceptance (hotcrm#3256), and a quote without a deal
+ *   is not judged.
+ * - A deal the person cannot open is refused ahead of the save, by
+ *   `quote_accept_opportunity` below.
+ * - A system write is not judged. A close that fails for any other reason is
+ *   logged and the acceptance stands, as before.
  */
 const quoteAccepted: Hook = {
   name: 'quote_on_accepted',
@@ -540,16 +563,44 @@ const quoteAccepted: Hook = {
   // save, whatever `onError` says.
   condition: P`previous.status != 'accepted' && record.status == 'accepted'`,
   priority: 800,
-  async: true,
-  onError: 'log',
-  description: 'Close-win the accepted quote’s opportunity at the quote’s net amount (subtotal less discount).',
-  handler: async (ctx: HookContext) => {
+  onError: 'abort',
+  description: 'Close-win the accepted quote’s opportunity at the quote’s net amount (subtotal less discount); refuse a person’s acceptance when they cannot edit that opportunity.',
+  refusals: {
+    FORBIDDEN: {
+      message: 'Accepting this quote closes its opportunity as won, and you cannot edit that opportunity. Ask the opportunity\'s owner or a sales manager to accept the quote, or to share the opportunity with you for editing.',
+      status: 403,
+    },
+  },
+  handler: async (ctx: HookContext & HookLogContext) => {
+    // The refusal envelope. ⚠️ Mirrored from `src/sales/objects/_refusal.ts` because a lowered
+    // body has no module scope and `extractHookBody` THROWS on an import;
+    // `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
     const { input, previous } = ctx;
     const api = ctx.api as HookApi | undefined;
     // A record id or nothing — never boolean `false` (#714: `(a && x) || (b && y)`
     // is `false` when neither holds, and `false` in a lookup is a junk value).
-    const id = [input.crm_opportunity, previous?.crm_opportunity].find((v): v is string => typeof v === 'string' && v !== '');
-    if (!api || !id) return;
+    // The value as SAVED: a write that empties the link closes no deal, never the
+    // one the quote had before (hotcrm#3287).
+    const id = 'crm_opportunity' in input ? input.crm_opportunity : previous?.crm_opportunity;
+    if (!api || typeof id !== 'string' || id === '') return;
+    const person = !!ctx.user?.id && !ctx.session?.isSystem;
+    let denied = false;
 
     try {
       // The accepted quote as stored: the write that accepted it may carry
@@ -581,18 +632,101 @@ const quoteAccepted: Hook = {
         await api.object('crm_opportunity').update({ ...won, ...reason }, { where: { id } });
       }
     } catch (err) {
-      // DELIBERATELY BARE — the one throw in this file the #1075 sweep left
-      // alone (the contract draft's, its sibling, is a flow since #2558). Every other
-      // throw here is a business refusal: the user asked for something the
-      // rules forbid, and an envelope tells their client which rule. This one
-      // is the opposite. It fires from an `afterUpdate` cascade when close-won
-      // bookkeeping FAILED for reasons the user did not cause and cannot act
-      // on, so it is a server fault and belongs in the 5xx band. A bare Error is
-      // already mapped to `500 / INTERNAL_ERROR` by `resolveThrownHttpError`,
-      // which is the correct answer — dressing it in a 4xx refusal code would
-      // file a broken cascade as user error. It names the quote by its number,
-      // the engine's autonumber every screen shows — never a record id (#1243).
-      throw new Error(`could not close-won the opportunity of quote ${String(previous?.quote_number)}: ${(err as Error).message}`);
+      // The platform's answer to the close. Every other failure is a fault the
+      // person did not cause: logged, and the acceptance stands.
+      if (person && (err as { code?: unknown }).code === 'PERMISSION_DENIED') denied = true;
+      else ctx.log?.warn(`could not close-won the opportunity of quote ${String(previous?.quote_number)}: ${(err as Error).message}`);
+    }
+    if (denied) {
+      throw refuse(
+        'Accepting this quote closes its opportunity as won, and you cannot edit that opportunity. Ask the opportunity\'s owner or a sales manager to accept the quote, or to share the opportunity with you for editing.',
+        'FORBIDDEN',
+        403,
+      );
+    }
+  },
+};
+
+/**
+ * Accepting a quote takes an opportunity the person can open (hotcrm#3286).
+ *
+ * The first half of the rule on `quote_on_accepted` above, judged BEFORE
+ * `quote_one_accepted` (160) and `quote_workflow` (200). Those answer from the
+ * deal's state: another accepted quote, Closed Lost, held by an approval. To a
+ * person who cannot open the deal each answer would tell that state, and a
+ * repeated try would follow it. So they get one sentence, whatever it is, and
+ * it names neither the deal nor its owner. That includes a deal already won,
+ * which has nothing to close: taking the acceptance would tell them so.
+ *
+ * The read is the WRITER's own, not elevated. Persons only: system writes pass.
+ *
+ * ## The accepting save keeps the opportunity (hotcrm#3287)
+ *
+ * A person's save that makes a quote Accepted may not change, name or empty its
+ * opportunity. One that emptied it closed the OLD deal as won, at the quote's
+ * amount, and left that deal free for a second accepted quote, because
+ * `quote_one_accepted` reads the emptied value. Accepting moves a deal, so the
+ * deal is settled in a save of its own first. Sending the same opportunity
+ * again is no change. Judged first, so the answer says nothing of either deal.
+ * A person's import runs as that person (measured: the hook has their
+ * `ctx.user`), so each of its rows is judged like any other save.
+ */
+const quoteAcceptOpportunity: Hook = {
+  name: 'quote_accept_opportunity',
+  object: 'crm_quote',
+  events: ['beforeUpdate'],
+  priority: 155,
+  description: 'Refuse a person accepting a quote whose opportunity they cannot open, or changing the opportunity in the save that accepts.',
+  refusals: {
+    VALIDATION_FAILED: {
+      message: 'A quote cannot be accepted in the same save that changes or empties its opportunity. Save the opportunity first, then accept the quote.',
+      status: 400,
+    },
+    FORBIDDEN: {
+      message: 'Accepting this quote closes its opportunity as won, and you cannot edit that opportunity. Ask the opportunity\'s owner or a sales manager to accept the quote, or to share the opportunity with you for editing.',
+      status: 403,
+    },
+  },
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope. ⚠️ Mirrored from `src/sales/objects/_refusal.ts` because a lowered
+    // body has no module scope and `extractHookBody` THROWS on an import;
+    // `test/refusal-envelope.test.ts` pins every copy against it.
+    function refuse(
+      message: string,
+      code: string,
+      status: number,
+      userMessage: string = message,
+    ): Error {
+      const err = new Error(message) as Error & {
+        code: string;
+        status: number;
+        userMessage: string;
+      };
+      err.code = code;
+      err.status = status;
+      err.userMessage = userMessage;
+      return err;
+    }
+    const api = ctx.api as HookApi | undefined;
+    const input = (ctx.input ?? {}) as Record<string, unknown>;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    if (!api || !ctx.user?.id || ctx.session?.isSystem || input.status !== 'accepted' || previous.status === 'accepted') return;
+    if ('crm_opportunity' in input && (input.crm_opportunity || null) !== (previous.crm_opportunity || null)) {
+      throw refuse(
+        'A quote cannot be accepted in the same save that changes or empties its opportunity. Save the opportunity first, then accept the quote.',
+        'VALIDATION_FAILED',
+        400,
+      );
+    }
+    const dealId = previous.crm_opportunity;
+    if (typeof dealId !== 'string' || !dealId) return;
+    const deal = await api.object('crm_opportunity').findOne({ where: { id: dealId }, fields: ['id'] });
+    if (!deal) {
+      throw refuse(
+        'Accepting this quote closes its opportunity as won, and you cannot edit that opportunity. Ask the opportunity\'s owner or a sales manager to accept the quote, or to share the opportunity with you for editing.',
+        'FORBIDDEN',
+        403,
+      );
     }
   },
 };
@@ -918,4 +1052,4 @@ const quoteOneAccepted: Hook = {
 /** Fill Seller Company, and copy the seller onto the quote when it is accepted (hotcrm#3066). */
 const quoteSellerCompany = createSellerCompanyHook('crm_quote', 'quote_seller_company');
 
-export default [quoteValidation, quotePriceBook, quoteAccepted, quoteAccountApproval, quoteOneAccepted, quoteSellerCompany];
+export default [quoteValidation, quotePriceBook, quoteAccepted, quoteAccountApproval, quoteAcceptOpportunity, quoteOneAccepted, quoteSellerCompany];

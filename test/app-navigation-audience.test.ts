@@ -462,21 +462,19 @@ describe("each persona's own work first: service staff lose the empty deal lists
   });
 
   // Across the apps the persona's launcher offers (#2417, measured at
-  // `/me/apps` in the last block): a rep's Published entry in Sales, the
-  // Service group's entry for everyone the Service app is offered to. The
-  // marketing user is offered Sales and Marketing, neither of which carries
-  // Knowledge: they read the articles, and find them by the Service app's
-  // address, not their launcher.
+  // `/me/apps` in the last block): a rep's Published entry in Sales. The
+  // Service group's entry is on nobody's launcher since the Service app was
+  // hidden (#3303); it is there again when an administrator brings the app back.
   const OFFERED: Record<string, AppName[]> = {
     na_rep: ['crm_enterprise'], eu_rep: ['crm_enterprise'],
-    sales_manager: [...APPS], admin: [...APPS],
-    service_agent: ['crm_service'], service_manager: ['crm_service'],
-    marketing_user: ['crm_enterprise', 'crm_marketing'],
+    sales_manager: ['crm_enterprise', 'crm_o2c'], admin: ['crm_enterprise', 'crm_o2c'],
+    service_agent: [], service_manager: [],
+    marketing_user: ['crm_enterprise'],
   };
-  it.each(ALL)('%s is shown exactly one Knowledge entry across its apps (none for the marketing user)', (persona) => {
+  it.each(ALL)('%s is shown the Knowledge entries its apps carry: a rep one, everybody else none (#3303)', (persona) => {
     const shown = OFFERED[persona]!.flatMap((app) => shownTo(persona, undefined, app));
     expect(shown.filter((id) => id.startsWith('nav_knowledge')), persona).toHaveLength(
-      persona !== 'marketing_user' && who[persona]!.objects.crm_knowledge_article?.allowRead === true ? 1 : 0,
+      (REPS as readonly string[]).includes(persona) ? 1 : 0,
     );
   });
 
@@ -636,19 +634,23 @@ describe("each persona's launcher offers the apps its work needs (#2417, #2465, 
     expect(res.status, await res.clone().text()).toBe(200);
     const body: Rec = await res.json();
     const list = ((body.data ?? body).apps ?? body.data ?? body) as Rec[];
-    return list.map((a) => String(a.name)).filter((name) => (APPS as readonly string[]).includes(name)).sort();
+    // An app at `active: false` is still in this answer, marked; the console draws
+    // it on no launcher (walked in a browser, #3303).
+    return list.filter((a) => a.active !== false).map((a) => String(a.name)).filter((name) => (APPS as readonly string[]).includes(name)).sort();
   };
 
   it.each([
     ['na_rep', ['crm_enterprise']],
     ['eu_rep', ['crm_enterprise']],
-    ['sales_manager', ['crm_enterprise', 'crm_marketing', 'crm_o2c', 'crm_service']],
-    ['service_agent', ['crm_service']],
-    ['service_manager', ['crm_service']],
-    ['marketing_user', ['crm_enterprise', 'crm_marketing']],
+    // Nobody is offered the Service or the Marketing app since #3303: both are
+    // `active: false`. Expenses is on everybody's launcher and is not in APPS.
+    ['sales_manager', ['crm_enterprise', 'crm_o2c']],
+    ['service_agent', []],
+    ['service_manager', []],
+    ['marketing_user', ['crm_enterprise']],
     // Finance works in Order to Cash alone (#2465).
     ['ar_accountant', ['crm_o2c']],
-    ['admin', ['crm_enterprise', 'crm_marketing', 'crm_o2c', 'crm_service']],
+    ['admin', ['crm_enterprise', 'crm_o2c']],
   ])('%s is offered %j', async (persona, apps) => {
     expect(await appsOf(persona)).toEqual(apps);
   });

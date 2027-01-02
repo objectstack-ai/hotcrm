@@ -65,7 +65,7 @@ records it here afterwards.
   one missing. An ordinary invoice needs nothing more.
 - **Accounts Receivable confirms the billing details by approving.** Nobody
   ticks the Billing Info as checked. A detail that is wrong is rejected,
-  corrected by the requester and submitted again.
+  corrected by the requester or the owner, and submitted again.
 - **Billing Details Reminder.** Shown only when there is something to check,
   on the request and on Awaiting My Approval and To Invoice; it never blocks.
   **First Use**: this Billing Info has no request Accounts Receivable
@@ -84,15 +84,18 @@ records it here afterwards.
   is the requester, Accounts Receivable decides alone. Nobody approves a
   request they submitted; with nobody in Accounts Receivable, an
   administrator decides. A rejection at any level makes it Rejected; the
-  requester takes it back with the approval's **Recall** (Withdrawn), and a
-  request sent again starts over from the first level.
+  person who submitted it, or an administrator, takes it back with the
+  approval's **Recall** (Withdrawn), and a request sent again starts over from the first level.
 - **Requests from the three-level approval.** A request already in approval
   when the approval became two levels is not stuck: one waiting for a senior
   manager (the manager's manager) stays with them, and one waiting for the
   manager still passes the senior manager it was sent with; then Accounts
   Receivable. Sent again, it takes the two levels.
-- **Whose step.** Only the requester submits, recalls and cancels a draft,
-  rejected or withdrawn request. The approvers decide; nobody sets To Invoice
+- **Whose step.** The requester and the owner of the request submit it, and
+  cancel a draft, rejected or withdrawn one. Only they, or an administrator,
+  change the order, the contract or the account of a saved request; a colleague
+  who can open the account still edits everything else on it. The person who
+  submitted it, or an administrator, recalls it. The approvers decide; nobody sets To Invoice
   or Rejected by hand, and Partly Invoiced comes from the invoices finance
   registers. Only finance cancels a request that is To Invoice, with a reason,
   and marks **Invoicing Complete**, which closes what is not invoiced yet.
@@ -100,6 +103,16 @@ records it here afterwards.
   is closed: nobody changes or deletes it, an administrator included. Its
   header shows Cancelled with a Locked mark beside it, and no Rejected badge,
   even after a rejection; the approval history stays on the Approvals tab.
+- **When an order changes hands.** Its requests go to the new owner, who takes
+  their steps beside the person in **Requested By**. The owner who submits
+  becomes **Requested By**, so the approval starts with their own manager. The
+  new owner needs to be able to open the account. A request In Approval at that
+  moment stays with the approvers it has: they decide it. To take it back, the
+  new owner asks the approver to reject it, or an administrator to recall it.
+  Rejected, both people are told, and the new owner corrects it and submits it
+  as their own. Recalled, the new owner submits or cancels it. An order handed
+  to the very person whose decision the request waits for leaves that decision
+  with them.
 - **The invoice quota.** A request that names an order draws on the order; one
   that names only a contract draws on the contract. **Requested** on the order
   and the contract adds up the requests In Approval, To Invoice and Partly
@@ -156,9 +169,12 @@ records it here afterwards.
 - **Who is told.** In the app's inbox, with a link: a request approved to To
   Invoice tells everyone in Accounts Receivable; a rejection at any level
   tells the requester, with the approver's comment; each invoice registered against a request tells the
-  requester. The requester gets one notice per decision: approved, the
+  requester. The owner is told of both too, if that is somebody else. The requester gets one notice per decision: approved, the
   approval's own **Request approved**; rejected, only the rejection notice.
-  A recall, and an invoice entered with no request, tell nobody.
+  A recall tells the approver the request was waiting for, and also the person
+  who submitted it, when an administrator recalls it. **Request approved** and
+  **Approval request recalled** go to the person who submitted the request, not
+  to an owner who got it since. An invoice entered with no request tells nobody.
 - **Invoices come through a request.** Sales cannot enter an invoice
   directly. Accounts Receivable and the Finance Controller enter, correct and
   void invoices (import, catch-up), and neither deletes one.
