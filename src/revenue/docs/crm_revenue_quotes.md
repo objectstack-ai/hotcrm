@@ -131,6 +131,10 @@ An **Accepted**, **Rejected** or **Expired** quote is settled. It shows no
 still be changed. A **Rejected** quote is reworked by clicking **Revise**: it goes
 back to **Draft**, where its fields and lines can be edited again.
 
+Deleting a contact or an opportunity empties its link on a settled quote.
+Restoring it from the recycle bin puts the link back. Nobody can fill the empty
+link by hand. The same holds for a closed opportunity and a converted lead.
+
 ## Printing a quote
 
 **Print Quote**, on the quote and, from the quote list, in the ⋯ menu of the

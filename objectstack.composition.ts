@@ -104,7 +104,8 @@ import { TenantAdminProfile } from './src/sales/profiles/tenant-admin.profile.js
 // Hooks — the sales barrel, assembled below in source-file-name order.
 import {
   accountHook, contactHook, contractHook, contractChangeHook, eventHook, eventAttendeeHook, forecastHook, leadHook,
-  leadCampaignMetricsHook, opportunityHook, opportunityCampaignMetricsHook, salesOrderHook, taskHook,
+  leadCampaignMetricsHook, leadRestoredLinkHook, opportunityHook, opportunityCampaignMetricsHook, opportunityRestoredLinkHook,
+  salesOrderHook, taskHook,
 } from './src/sales/objects/hooks.js';
 
 // Flows — the registration order the single `allFlows` array used to hold.
@@ -215,7 +216,9 @@ export const appHooks = [
   eventAttendeeHook,
   forecastHook,
   leadHook,
+  leadRestoredLinkHook,
   opportunityHook,
+  opportunityRestoredLinkHook,
   salesOrderHook,
   taskHook,
 ].flatMap((entry) => (Array.isArray(entry) ? entry : [entry]));
