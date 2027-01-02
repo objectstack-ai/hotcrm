@@ -17,7 +17,7 @@ let verify: VerifyStack;
 let ann: Person;
 let bob: Person;
 let manager: Person;
-const { one, row, account, document, force, letters, share } = salesDocuments(() => verify);
+const { one, row, send, account, document, force, letters, share } = salesDocuments(() => verify);
 const SENTENCE = 'Accepting this quote closes its opportunity as won, and you cannot edit that opportunity. Ask the opportunity\'s owner or a sales manager to accept the quote, or to share the opportunity with you for editing.';
 
 beforeAll(async () => {

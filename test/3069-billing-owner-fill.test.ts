@@ -77,7 +77,7 @@ describe('which owner', () => {
   // The fill saves the invoice, and `invoice_figures` fills an empty due date on any save.
   it('an invoice without a due date gets the one its order\'s payment terms give too; one that is there stays', async () => {
     const customer = await account(ann);
-    const got = [];
+    const got: unknown[] = [];
     for (const due_date of [null, '2026-12-20']) {
       const { set } = await billedOrder(customer, bob, { payment_terms: 'net_30' });
       await force('crm_invoice', set.crm_invoice, { owner_id: null, due_date });
